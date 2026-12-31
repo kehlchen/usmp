@@ -62,6 +62,7 @@ Still open for full CORE-03 completion:
 
 - Added an opt-in `DeadlockDetector` and `TrackedLock` wrapper for explicit lock instrumentation.
 - Detection tracks wait-for chains and reports cycles with thread/lock ownership and stack-location details.
-- Added tests for a constructed two-thread deadlock, contention/reentrancy, and disabled mode.
+- Added tests for a constructed two-thread deadlock, contention/reentrancy, disabled mode, reporter callback failures, and nonpositive timed `tryLock` probes.
+- Follow-up review fixes: preserve successor ownership updates during release bookkeeping; log reporter failures without propagating them into lock operations; skip wait-for graph registration for nonpositive timed probes.
 - Limitations: raw locks, intrinsic monitors, and third-party locks are not automatically instrumented.
 - Validation for this change: pending CI execution on the feature branch.
