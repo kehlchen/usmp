@@ -1,187 +1,286 @@
 name: Codex review labels
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
   issue_comment:
     types: [created, edited]
-  pull_request_review:
-    types: [submitted]
 
+# This workflow only reads PR metadata and updates labels. It never checks out
+# or executes code from the pull request.
 permissions:
-  contents: read
   issues: write
   pull-requests: write
 
+# Keep all events for one PR in the same concurrency group. A newer event
+# cancels stale work so the newest Codex state wins.
 concurrency:
-  group: codex-review-labels-${{ github.event.issue.number || github.event.pull_request.number || github.event.review.pull_request_url }}-${{ github.event_name }}
+  group: codex-review-labels-${{ github.event.issue.number || github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   label:
     if: >-
-      github.event_name != 'issue_comment' ||
-      github.event.issue.pull_request != null
+      (
+        github.event_name != 'issue_comment' ||
+        (
+          github.event.issue.pull_request != null &&
+          (
+            github.event.comment.user.login == 'chatgpt-codex-connector[bot]' ||
+            contains(github.event.comment.body, '@codex')
+          )
+        )
+      ) &&
+      (
+        github.event_name != 'pull_request' ||
+        github.event.pull_request.head.repo.full_name == github.repository
+      )
     runs-on: ubuntu-latest
     steps:
       - name: Determine Codex review state and update labels
         uses: actions/github-script@v7
         with:
-          github-token: ${{ secrets.CODEX_LABEL_TOKEN }}
+          github-token: ${{ github.token }}
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const issue_number =
+            const codexLogin = 'chatgpt-codex-connector[bot]';
+            const issueNumber = Number(
               context.payload.pull_request?.number ??
-              context.payload.issue?.number ??
-              (context.payload.review?.pull_request_url?.split('/pulls/')[1] ?? '').split('/')[0];
+              context.payload.issue?.number
+            );
 
-            if (!issue_number) {
-              core.info('No pull request number found; nothing to do.');
+            if (!Number.isSafeInteger(issueNumber) || issueNumber <= 0) {
+              core.info('No valid pull request number found; nothing to do.');
               return;
             }
 
-            // Codex uses a stable summary comment whose JSON state is updated
-            // while a review runs and when it completes.
-            const { data: comments } = await github.rest.issues.listComments({
-              owner, repo, issue_number, per_page: 100
-            });
+            // Codex writes its live review state to a summary issue comment.
+            // It can also submit a separate review receipt, so inspect both
+            // sources to keep the fallback path reliable.
+            const [{ data: comments }, { data: reviews }, { data: pullRequest }] = await Promise.all([
+              github.rest.issues.listComments({
+                owner, repo, issue_number: issueNumber, per_page: 100
+              }),
+              github.rest.pulls.listReviews({
+                owner, repo, pull_number: issueNumber, per_page: 100
+              }),
+              github.rest.pulls.get({
+                owner, repo, pull_number: issueNumber
+              })
+            ]);
+            const currentHeadSha = pullRequest.head.sha;
 
-            const codexComments = comments
-              .filter(comment =>
-                comment.user?.login === 'chatgpt-codex-connector[bot]' &&
-                comment.body
-              )
-              .sort((a, b) =>
-                new Date(b.updated_at || b.created_at) -
-                new Date(a.updated_at || a.created_at)
-              );
+            const newestFirst = (items) => items.sort((a, b) =>
+              new Date(b.updated_at || b.submitted_at || b.created_at) -
+              new Date(a.updated_at || a.submitted_at || a.created_at)
+            );
 
-            let label = 'codex-wating';
-            let reason = 'No completed Codex summary found yet.';
+            const codexComments = newestFirst(comments.filter(comment =>
+              comment.user?.login === codexLogin && typeof comment.body === 'string'
+            ));
+
+            const codexReviews = newestFirst(reviews.filter(review =>
+              review.user?.login === codexLogin && typeof review.body === 'string'
+            ));
+
+            function parseReviewState(body) {
+              const marker = 'codex-review-state:v1';
+              const markerIndex = body.indexOf(marker);
+              if (markerIndex < 0) return null;
+
+              const jsonStart = body.indexOf('{', markerIndex + marker.length);
+              if (jsonStart < 0) return null;
+
+              let depth = 0;
+              let inString = false;
+              let escaped = false;
+
+              for (let i = jsonStart; i < body.length; i++) {
+                const char = body[i];
+
+                if (inString) {
+                  if (escaped) {
+                    escaped = false;
+                  } else if (char === String.fromCharCode(92)) {
+                    escaped = true;
+                  } else if (char === '"') {
+                    inString = false;
+                  }
+                  continue;
+                }
+
+                if (char === '"') {
+                  inString = true;
+                } else if (char === '{') {
+                  depth++;
+                } else if (char === '}') {
+                  depth--;
+                  if (depth === 0) {
+                    return JSON.parse(body.slice(jsonStart, i + 1));
+                  }
+                }
+              }
+
+              return null;
+            }
+
+            let label = 'codex-waiting';
+            let reason = 'No completed Codex review state is available yet.';
 
             const summary = codexComments.find(comment =>
               comment.body.includes('codex-pull-request-review-summary') &&
               comment.body.includes('codex-review-state:v1')
             );
 
+            let state = null;
             if (summary) {
-              const marker = 'codex-review-state:v1';
-              const markerIndex = summary.body.indexOf(marker);
-              const jsonStart = summary.body.indexOf('{', markerIndex + marker.length);
-
-              // Extract the complete JSON object, including nested objects and
-              // braces inside quoted strings.
-              let jsonEnd = -1;
-              if (jsonStart >= 0) {
-                let depth = 0;
-                let inString = false;
-                let escaped = false;
-
-                for (let i = jsonStart; i < summary.body.length; i++) {
-                  const char = summary.body[i];
-
-                  if (inString) {
-                    if (escaped) {
-                      escaped = false;
-                    } else if (char === '\\') {
-                      escaped = true;
-                    } else if (char === '"') {
-                      inString = false;
-                    }
-                    continue;
-                  }
-
-                  if (char === '"') {
-                    inString = true;
-                  } else if (char === '{') {
-                    depth++;
-                  } else if (char === '}') {
-                    depth--;
-                    if (depth === 0) {
-                      jsonEnd = i;
-                      break;
-                    }
-                  }
-                }
+              try {
+                state = parseReviewState(summary.body);
+              } catch (error) {
+                core.warning(`Could not parse Codex review state: ${error.message}`);
               }
+            }
 
-              if (jsonStart >= 0 && jsonEnd >= jsonStart) {
-                try {
-                  const state = JSON.parse(summary.body.slice(jsonStart, jsonEnd + 1));
-                  const review = state.code_review;
-                  const security = state.security_review;
+            const summaryMatchesCurrentHead =
+              state?.code_review?.commit_sha === currentHeadSha;
 
-                  const reviews = [review, security].filter(item => item?.status);
-                  const hasRunningReview = reviews.some(item =>
-                    item.status !== 'completed'
-                  );
-                  const hasAnyFindings = reviews.some(item =>
-                    item.has_any_findings === true
-                  );
-                  const allCompleted = reviews.length > 0 &&
-                    reviews.every(item => item.status === 'completed');
+            if (state && summaryMatchesCurrentHead) {
+              const reports = [state.code_review, state.security_review]
+                .filter(item => item && typeof item.status === 'string');
 
-                  if (hasAnyFindings) {
-                    label = 'codex-comment';
-                    reason = 'Codex reported review findings.';
-                  } else if (allCompleted && !hasRunningReview) {
-                    label = 'codex-approved';
-                    reason = 'All reported Codex reviews completed without findings.';
-                  } else {
-                    reason = 'Codex review is still running or has not completed.';
-                  }
-                } catch (error) {
-                  core.warning(`Could not parse Codex review state: ${error.message}`);
-                }
+              const hasUnresolvedFindings = reports.some(item =>
+                item.has_unresolved_findings === true ||
+                (item.has_unresolved_findings == null && item.has_any_findings === true)
+              );
+
+              const allCompleted = reports.length > 0 &&
+                reports.every(item => item.status === 'completed');
+
+              const findingsStateKnown = reports.every(item =>
+                item.has_unresolved_findings === false ||
+                item.has_any_findings === false
+              );
+
+              if (hasUnresolvedFindings) {
+                label = 'codex-comment';
+                reason = 'Codex reported findings that are still unresolved.';
+              } else if (allCompleted && findingsStateKnown) {
+                label = 'codex-approved';
+                reason = 'All reported Codex reviews completed without unresolved findings.';
+              } else {
+                reason = 'Codex review is running or its final findings state is not known yet.';
               }
             } else {
-              // Fallback for Codex review receipts when no summary exists.
-              const receipt = codexComments.find(comment =>
-                comment.body.includes('codex-review-receipt:v1')
-              );
+              if (state && !summaryMatchesCurrentHead) {
+                core.info('The latest Codex summary targets an older commit; keeping the waiting label.');
+              }
+
+              // Older Codex review receipts are stored as PR reviews rather
+              // than issue comments. Accept a receipt only for the current
+              // head commit so an old finding cannot label a newer commit.
+              const receipts = newestFirst([
+                ...codexComments,
+                ...codexReviews
+              ].filter(item => item.body.includes('codex-review-receipt:v1')));
+
+              const receipt = receipts.find(item => {
+                const marker = '**Reviewed commit:** `';
+                const markerIndex = item.body.indexOf(marker);
+                if (markerIndex < 0) return false;
+
+                const commitStart = markerIndex + marker.length;
+                const commitEnd = item.body.indexOf('`', commitStart);
+                if (commitEnd < 0) return false;
+
+                const reviewedCommit = item.body.slice(commitStart, commitEnd);
+                return /^[0-9a-f]{7,40}$/i.test(reviewedCommit) &&
+                  currentHeadSha.startsWith(reviewedCommit);
+              });
+
               if (receipt) {
-                if (/didn't find any major issues/i.test(receipt.body)) {
-                  label = 'codex-approved';
-                  reason = 'Codex reported no major issues.';
-                } else if (receipt.body.includes(':findings')) {
+                if (receipt.body.includes(':findings -->')) {
                   label = 'codex-comment';
-                  reason = 'Codex submitted review findings.';
+                  reason = 'Codex submitted a review receipt containing findings for the current commit.';
+                } else if (receipt.body.toLowerCase().includes("didn't find any major issues")) {
+                  label = 'codex-approved';
+                  reason = 'Codex reported no major issues for the current commit.';
                 }
               }
             }
 
             const labels = [
-              { name: 'codex-approved', color: '0E8A16', description: 'Codex review completed without unresolved findings' },
-              { name: 'codex-wating', color: 'FBCA04', description: 'Waiting for Codex review to complete' },
-              { name: 'codex-comment', color: 'D93F0B', description: 'Codex reported review findings that need attention' }
+              {
+                name: 'codex-approved',
+                color: '0E8A16',
+                description: 'Codex review completed without unresolved findings'
+              },
+              {
+                name: 'codex-waiting',
+                color: 'FBCA04',
+                description: 'Waiting for Codex review to complete'
+              },
+              {
+                name: 'codex-comment',
+                color: 'D93F0B',
+                description: 'Codex reported review findings that need attention'
+              }
             ];
 
-            for (const item of labels) {
-              try {
-                await github.rest.issues.createLabel({
-                  owner, repo, name: item.name,
-                  color: item.color, description: item.description
-                });
-              } catch (error) {
-                if (error.status !== 422) throw error; // 422 means it already exists.
-              }
-            }
+            // Create only missing labels. The normal workflow token is enough
+            // because the job explicitly requests issues:write permission.
+            const { data: existingLabels } = await github.rest.issues.listLabelsForRepo({
+              owner, repo, per_page: 100
+            });
+            const existingNames = new Set(existingLabels.map(item => item.name.toLowerCase()));
 
             for (const item of labels) {
-              if (item.name !== label) {
+              if (!existingNames.has(item.name.toLowerCase())) {
                 try {
-                  await github.rest.issues.removeLabel({
-                    owner, repo, issue_number, name: item.name
+                  await github.rest.issues.createLabel({
+                    owner,
+                    repo,
+                    name: item.name,
+                    color: item.color,
+                    description: item.description
                   });
                 } catch (error) {
-                  if (error.status !== 404) throw error;
+                  // Another PR may create the same shared label at the same
+                  // time. GitHub returns 422 in that case; treat it as success.
+                  if (error.status !== 422) throw error;
                 }
               }
             }
 
+            // Remove the old misspelled label. No open issue or PR currently
+            // uses it, so deleting it cannot discard an active status.
+            const legacyLabel = 'codex-wating';
+            try {
+              await github.rest.issues.deleteLabel({
+                owner, repo, name: legacyLabel
+              });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
+            // Keep exactly one Codex status label on this PR.
+            for (const item of [...labels.map(label => label.name), legacyLabel]) {
+              if (item === label) continue;
+
+              try {
+                await github.rest.issues.removeLabel({
+                  owner, repo, issue_number: issueNumber, name: item
+                });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }
+
             await github.rest.issues.addLabels({
-              owner, repo, issue_number, labels: [label]
+              owner,
+              repo,
+              issue_number: issueNumber,
+              labels: [label]
             });
 
-            core.info(`Applied ${label} to PR #${issue_number}. ${reason}`);
+            core.info(`Applied ${label} to PR #${issueNumber}. ${reason}`);
