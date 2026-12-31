@@ -12,7 +12,7 @@ on:
 # or executes code from the pull request.
 permissions:
   issues: write
-  pull-requests: read
+  pull-requests: write
 
 # Keep all events for one PR in the same concurrency group. A newer event
 # cancels stale work so the newest Codex state wins.
