@@ -496,11 +496,14 @@ public final class ModuleManager {
     }
 
     private Exception closeCleanups(ModuleId moduleId, List<AutoCloseable> cleanups) {
-        if (cleanups.isEmpty()) {
-            return null;
+        List<AutoCloseable> snapshot;
+        synchronized (cleanups) {
+            if (cleanups.isEmpty()) {
+                return null;
+            }
+            snapshot = new ArrayList<>(cleanups);
+            cleanups.clear();
         }
-        List<AutoCloseable> snapshot = new ArrayList<>(cleanups);
-        cleanups.clear();
         Exception firstFailure = null;
         for (int i = snapshot.size() - 1; i >= 0; i--) {
             AutoCloseable resource = snapshot.get(i);
@@ -789,8 +792,8 @@ public final class ModuleManager {
         private final PluginModule module;
         private final ModuleDescriptor descriptor;
         private final int registrationIndex;
-        private final List<AutoCloseable> loadCleanups = new ArrayList<>();
-        private final List<AutoCloseable> enableCleanups = new ArrayList<>();
+        private final List<AutoCloseable> loadCleanups = Collections.synchronizedList(new ArrayList<>());
+        private final List<AutoCloseable> enableCleanups = Collections.synchronizedList(new ArrayList<>());
         private ModuleState state = ModuleState.REGISTERED;
         private boolean loaded;
         private String lastError;
