@@ -6,6 +6,8 @@ import java.util.Objects;
 
 /**
  * Immutable summary of a synchronous event dispatch.
+ *
+ * <p>{@code listenerCount} is the number of listeners invoked after concurrent unsubscriptions.
  */
 public record DispatchResult(
         Class<? extends DomainEvent> eventType,

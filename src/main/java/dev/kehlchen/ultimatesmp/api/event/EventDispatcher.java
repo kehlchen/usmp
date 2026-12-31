@@ -7,8 +7,10 @@ import dev.kehlchen.ultimatesmp.api.module.ModuleId;
  *
  * <p>Listeners are invoked in global subscription registration order. Dispatch is serialized by
  * the implementation: re-entrant dispatch, subscription changes on the dispatching thread, and
- * service registration/removal while dispatching are rejected. Listener exceptions are isolated
- * so that later listeners still run.
+ * service registration/removal while dispatching are rejected. Implementations must not hold
+ * subscription-state locks while invoking listeners so module lifecycle cleanup cannot deadlock
+ * against handlers that call back into module APIs. Listener exceptions are isolated so that
+ * later listeners still run.
  */
 public interface EventDispatcher {
     /**

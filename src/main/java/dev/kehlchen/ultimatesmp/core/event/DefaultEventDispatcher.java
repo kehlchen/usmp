@@ -20,16 +20,21 @@ import java.util.logging.Logger;
 /**
  * Thread-safe synchronous event dispatcher with deterministic registration-order delivery.
  *
- * <p>A single {@link ReentrantLock} serializes subscriptions, unsubscriptions, and dispatch passes.
- * Dispatch holds the lock while invoking listeners so concurrent dispatch from other threads runs
- * completely after the current pass; a same-thread recursive dispatch or subscription change is
- * rejected through the shared {@link ReentrancyGuard}. Each listener exception is logged and
- * recorded in the immutable {@link DispatchResult}, allowing remaining listeners to execute.
+ * <p>Two locks separate subscription state from dispatch serialization. The state lock protects
+ * the subscription map and is never held while listeners run. A separate dispatch lock serializes
+ * dispatch passes across threads, but is never acquired by lifecycle cleanup, so a listener may
+ * call back into module lifecycle/query APIs without lock inversion. Subscription changes from
+ * other threads are safe during a dispatch: the snapshot order is fixed up front and listeners
+ * unsubscribed before invocation are skipped. Same-thread recursive dispatch or subscription
+ * changes are rejected through the shared {@link ReentrancyGuard}. Each listener exception is
+ * logged and recorded in the immutable {@link DispatchResult}, allowing remaining listeners to
+ * execute.
  */
 public final class DefaultEventDispatcher implements EventDispatcher {
     private final Logger logger;
     private final ReentrancyGuard guard;
-    private final ReentrantLock lock = new ReentrantLock();
+    private final ReentrantLock stateLock = new ReentrantLock();
+    private final ReentrantLock dispatchLock = new ReentrantLock();
     private final Map<Long, Subscription> subscriptions = new LinkedHashMap<>();
     private long nextSequence;
 
@@ -52,7 +57,7 @@ public final class DefaultEventDispatcher implements EventDispatcher {
         Objects.requireNonNull(eventType, "eventType must not be null");
         Objects.requireNonNull(handler, "handler must not be null");
 
-        lock.lock();
+        stateLock.lock();
         try {
             guard.ensureNotDispatching("event subscription");
             long sequence = nextSequence++;
@@ -60,7 +65,7 @@ public final class DefaultEventDispatcher implements EventDispatcher {
             subscriptions.put(sequence, subscription);
             return subscription;
         } finally {
-            lock.unlock();
+            stateLock.unlock();
         }
     }
 
@@ -68,21 +73,31 @@ public final class DefaultEventDispatcher implements EventDispatcher {
     public <E extends DomainEvent> DispatchResult dispatch(E event) {
         Objects.requireNonNull(event, "event must not be null");
 
-        lock.lock();
+        dispatchLock.lock();
         boolean entered = false;
         try {
             guard.enterDispatch();
             entered = true;
 
             List<Subscription> matching = new ArrayList<>();
-            for (Subscription subscription : subscriptions.values()) {
-                if (subscription.active && subscription.eventType.isInstance(event)) {
-                    matching.add(subscription);
+            stateLock.lock();
+            try {
+                for (Subscription subscription : subscriptions.values()) {
+                    if (subscription.active && subscription.eventType.isInstance(event)) {
+                        matching.add(subscription);
+                    }
                 }
+            } finally {
+                stateLock.unlock();
             }
 
             List<DispatchResult.ListenerFailure> failures = new ArrayList<>();
+            int listenerCount = 0;
             for (Subscription subscription : matching) {
+                if (!subscription.active) {
+                    continue;
+                }
+                listenerCount++;
                 try {
                     invoke(subscription, event);
                 } catch (Throwable failure) {
@@ -99,19 +114,19 @@ public final class DefaultEventDispatcher implements EventDispatcher {
                 }
             }
 
-            return new DispatchResult(event.getClass(), matching.size(), failures);
+            return new DispatchResult(event.getClass(), listenerCount, failures);
         } finally {
             if (entered) {
                 guard.exitDispatch();
             }
-            lock.unlock();
+            dispatchLock.unlock();
         }
     }
 
     @Override
     public int removeAllOwnedBy(ModuleId owner) {
         Objects.requireNonNull(owner, "owner must not be null");
-        lock.lock();
+        stateLock.lock();
         try {
             guard.ensureNotDispatching("event unsubscription");
             int removed = 0;
@@ -126,7 +141,7 @@ public final class DefaultEventDispatcher implements EventDispatcher {
             }
             return removed;
         } finally {
-            lock.unlock();
+            stateLock.unlock();
         }
     }
 
@@ -142,7 +157,7 @@ public final class DefaultEventDispatcher implements EventDispatcher {
     }
 
     private void unsubscribe(Subscription subscription) {
-        lock.lock();
+        stateLock.lock();
         try {
             if (!subscription.active) {
                 return;
@@ -151,7 +166,7 @@ public final class DefaultEventDispatcher implements EventDispatcher {
             subscription.active = false;
             subscriptions.remove(subscription.sequence);
         } finally {
-            lock.unlock();
+            stateLock.unlock();
         }
     }
 
@@ -176,12 +191,7 @@ public final class DefaultEventDispatcher implements EventDispatcher {
 
         @Override
         public boolean isActive() {
-            lock.lock();
-            try {
-                return active;
-            } finally {
-                lock.unlock();
-            }
+            return active;
         }
 
         @Override

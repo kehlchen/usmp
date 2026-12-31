@@ -22,6 +22,12 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
@@ -240,6 +246,65 @@ class ModuleServiceEventLifecycleTest {
         assertFalse(registry.isRegistered(GreetingService.class));
         assertEquals(0, dispatcher.dispatch(event("after-disable")).listenerCount());
         assertEquals(2, listenAttempts.get());
+    }
+
+    @Test
+    void cleanupOnAnotherThreadDoesNotDeadlockWithListenerCallingModuleManager() throws Exception {
+        Logger logger = silentLogger();
+        ReentrancyGuard guard = new ReentrancyGuard();
+        DefaultServiceRegistry registry = new DefaultServiceRegistry(guard);
+        DefaultEventDispatcher dispatcher = new DefaultEventDispatcher(logger, guard);
+        ModuleManager manager = new ModuleManager(logger, FIXED_CLOCK, registry, dispatcher);
+        CountDownLatch enteredListener = new CountDownLatch(1);
+        CountDownLatch enteredDisableCallback = new CountDownLatch(1);
+        AtomicBoolean moduleStillEnabledFromListener = new AtomicBoolean(true);
+
+        manager.register(new PluginModule() {
+            @Override
+            public ModuleDescriptor descriptor() {
+                return ModuleDescriptor.of(MODULE_ID.value(), "Provider", "1.0.0");
+            }
+
+            @Override
+            public void onEnable(ModuleContext context) {
+                context.registerService(GreetingService.class, new Greeting("active"));
+                context.subscribe(TestEvent.class, event -> {
+                    enteredListener.countDown();
+                    if (!enteredDisableCallback.await(5, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("disable callback was not reached");
+                    }
+                    moduleStillEnabledFromListener.set(manager.isModuleEnabled(MODULE_ID));
+                });
+            }
+
+            @Override
+            public void onDisable(ModuleContext context) {
+                enteredDisableCallback.countDown();
+            }
+        });
+
+        assertTrue(manager.startAll().isSuccess());
+
+        ExecutorService executor = Executors.newFixedThreadPool(2, runnable -> {
+            Thread thread = new Thread(runnable, "module-event-deadlock-test");
+            thread.setDaemon(true);
+            return thread;
+        });
+        try {
+            Future<?> dispatchFuture = executor.submit(() -> dispatcher.dispatch(event("concurrent")));
+            assertTrue(enteredListener.await(5, TimeUnit.SECONDS));
+            Future<?> disableFuture = executor.submit(() -> manager.disableModule(MODULE_ID));
+
+            dispatchFuture.get(5, TimeUnit.SECONDS);
+            disableFuture.get(5, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertFalse(moduleStillEnabledFromListener.get());
+        assertEquals(ModuleState.DISABLED, manager.getModuleState(MODULE_ID).orElseThrow());
+        assertFalse(registry.isRegistered(GreetingService.class));
+        assertEquals(0, dispatcher.dispatch(event("after-disable")).listenerCount());
     }
 
     @Test
