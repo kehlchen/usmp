@@ -1,72 +1,51 @@
 # Progression Design
 
+The authoritative specification is now [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md). This page summarizes the chapter and shared-progression rules only.
+
+## Separate systems
+
+Ultimate SMP distinguishes three things:
+
+- **Personal advancements:** player-owned discoveries and challenges; each UUID progresses independently.
+- **Server advancements:** shared community milestones; one global progress record, with contributor attribution stored separately.
+- **Chapter progression:** server-only gates that decide which major phase of the SMP is available.
+
+A player's personal advancements never block a shared chapter. A server advancement can show as completed to everyone while only verified contributors receive personal contributor badges or rewards.
+
 ## Chapter flow
 
-`Overworld -> Nether -> End -> Quality of Life`
+Overworld → Nether → End
 
-The Overworld is intentionally the most extensive chapter. Nether and End require completion of their predecessor's mandatory chapter criteria. QOL may be configured as a post-End chapter or as an independently active unlock tree.
+Quality of Life is an independent optional branch. It can be configured to unlock after End or progress independently. The Overworld is intentionally the largest chapter.
 
 ## Chapter completion formula
 
-A Chapter is complete when:
+A chapter completes when:
 
-1. Every enabled Major Goal marked `requiredForChapter=true` is complete.
-2. Every configured Minor Goal group meets its N-of-M threshold.
-3. The final chapter milestone/manual approval is complete if configured.
-4. No mandatory goal is in a state that prevents completion (e.g. pending review).
+1. Every configured required SERVER advancement is complete.
+2. Every configured quota group reaches its N-of-M threshold.
+3. Any explicit final milestone/manual approval is complete.
+4. No required advancement is pending review, expired, or otherwise incomplete.
 
-Optional and Secret Goals do not block by default. Secret Goals may contribute to a Minor group only when explicitly configured.
+Optional content does not block chapter completion. Personal advancements never count toward chapter requirements. Quota groups must not count an advancement twice.
 
-## Goal state machine
+## Graph rules
 
-Suggested states:
+- Stable namespaced IDs; definitions are versioned.
+- Validate missing references, duplicate IDs, self-dependencies, incompatible scopes, and cycles before publishing.
+- Support ALL, ANY, and N_OF_M criteria and prerequisite rules.
+- Keep tree visibility separate from unlock state.
+- Keep prerequisite availability separate from chapter completion.
+- Graph edits must be audited and must not erase completed progress.
 
-- `LOCKED`
-- `AVAILABLE`
-- `ACTIVE`
-- `PENDING_APPROVAL`
-- `COMPLETED`
-- `REJECTED` (submission/attempt outcome; Goal remains active)
-- `EXPIRED` (for an event instance only)
-- `ARCHIVED`
+## Completion and reliability
 
-Do not treat a rejected manual submission as a permanently failed Goal. It can be resubmitted unless configured otherwise.
+Completion is idempotent. Persist the transition before notifying dependent modules. Reward grants, contributor records, chapter recalculation, history, GUI notifications, and optional world-border/tree effects must be retry-safe.
 
-## Goal completion transaction
+Dynamic target values are optional and are resolved/frozen when an instance activates. Repeatable/event content gets a new immutable instance ID per run. Previous progress and contributor history must never be overwritten.
 
-A completion should be idempotent and transactionally record:
+## Contributor fairness
 
-1. Goal instance status transition.
-2. Completion timestamp and actor/reviewer.
-3. Contributor snapshot.
-4. Achievement grants to eligible players.
-5. Configured unlock grants.
-6. Worldborder expansion event (if opted in).
-7. Progress Tree/history event.
-8. Downstream Goal availability recalculation.
+Server completion is not proof that every player contributed. Track qualified contributions or reviewer-verified contributors separately. New players inherit the shared chapter state but do not receive retroactive contributor credit.
 
-External/visual side effects should be delivered through an outbox/event queue or another retry-safe mechanism so a crash cannot leave half-completed progression.
-
-## Tree constraints
-
-- Stable IDs; no duplicate IDs.
-- Validate graph references and cycles.
-- Separate goal prerequisites from chapter completion rules.
-- Allow branches and converging prerequisites.
-- Support ALL, ANY, N_OF_M, and thresholds.
-- Keep a complete audit trail of edits and forced changes.
-
-## Dynamic scaling
-
-Resolve scaled target values at activation. Persist both the calculated value and the scaling inputs used. Never silently recalculate active instances.
-
-## Secret selection
-
-- Use a deterministic persisted draw bag or seeded draw record.
-- Draw without replacement until pool exhausted; configurable refill behavior.
-- Persist pool version and selected IDs.
-- Do not leak hidden names/descriptions to player GUIs, logs visible to players, or public web endpoints.
-
-## Recurring goals
-
-Each recurrence creates a new immutable instance ID. Keep prior completions and contributors. Define cooldown, next-run time, repeat limits, and whether it can trigger border growth. Starter Crate is a permanent recurring example but should not expand the border by default.
+For criterion, reward, persistence, visibility, migration, and testing requirements, see [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md).

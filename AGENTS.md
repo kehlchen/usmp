@@ -1,25 +1,30 @@
 # Repository-wide Agent Rules
 
-These rules apply to Claude Code, other coding agents, and human contributors.
-
 ## Product rules
 
-- The server-wide progression is shared. A new player inherits already unlocked chapters and does not repeat completed Major Goals.
-- Major Goals are mandatory. Every configured Major Goal must complete before chapter completion.
-- Minor Goals use an `N of M` completion rule per configured group/category.
-- Optional Goals never block chapter completion.
-- Secret Goals are drawn randomly from chapter-specific pools, persist their draw state, and are optional unless explicitly configured otherwise.
-- Recurring Goals may reopen or create new instances; each instance has a unique ID and history.
-- Automatically detectable Goals grant achievements to qualified contributors, not every online player.
-- Manual Goals require approval by a permission holder; submitters must not approve their own submission by default.
-- Admin-created Goals require publication/approval before being added to live progression unless explicitly configured otherwise.
-- A Goal completion may trigger configured unlocks, tree visuals, history entries, achievements, and world-border expansion.
-- World-border expansion is monotonic. Normal Goal completion cannot shrink a border.
+- The server-wide progression is shared. A new player inherits already unlocked chapters and does not replay completed community requirements.
+- Read docs/ADVANCEMENT_SYSTEM.md before changing advancement, chapter, contribution, achievement, or reward behavior.
+- PLAYER advancements are per UUID. SERVER advancements have one global progress record.
+- Server completion, contributor attribution, personal achievements, and reward grants are distinct concepts.
+- Only SERVER advancements may be referenced by chapter requirements.
+- Chapter completion requires every required advancement and every configured N-of-M quota group to complete.
+- Personal advancements never block a shared chapter.
+- Advancement scope, kind, visibility, repeat policy, and chapter role are independent properties.
+- Criteria use registered typed triggers and validated predicates; never evaluate arbitrary code from configuration.
+- Hidden advancements must not leak through GUI, chat, tab completion, logs, errors, or public API.
+- Automatic server advancements grant contributor achievements only to qualifying players, not every online player.
+- Manual submissions require approval by a permission holder; submitters must not approve their own submission by default.
+- Admin-created/edited advancement definitions require validation and publication approval before affecting live progression unless explicitly configured otherwise.
+- Repeatable/event instances have unique immutable IDs and retain previous history.
+- Completion and reward grants must be idempotent and transactional/recoverable.
+- A completed server advancement does not grant late joiners retroactive contributor credit.
+- A completion may trigger configured unlocks, tree visuals, history, rewards, and world-border expansion.
+- World-border expansion is monotonic. Normal advancement completion cannot shrink a border.
 - Physical Museum donations transfer the item; registration-only entries must never remove the player's item.
-- Death Protection is not Keep Inventory and must not add an automatic `/back` teleport. The player must return to the recovery location.
+- Death Protection is not Keep Inventory and must not add an automatic /back teleport. The player must return to the recovery location.
 - PvP damage between players is allowed only when both players have PvP enabled; state changes must not be exploitable during combat.
 - AFK state is centralized and reused by sleep, active-player scaling, and optional statistics.
-- `/msg`, `/r`, `/reply`, and the personal notebook are baseline QoL. Ignore is optional.
+- /msg, /r, /reply, and the personal notebook are baseline QoL. Ignore is optional.
 - Kits are optional and disabled by default.
 
 ## Engineering rules
@@ -28,8 +33,8 @@ These rules apply to Claude Code, other coding agents, and human contributors.
 - Runtime module lifecycle must clean up listeners, tasks, commands, services, GUI sessions, and resources.
 - Module dependencies must be declared and validated before enable/disable.
 - A module being disabled must not delete its persisted data.
-- Use stable IDs for Goals, Chapters, Unlocks, Events, Museum entries, and module identifiers.
-- Persist event/goal transitions transactionally or with an equivalent idempotent design.
+- Use stable IDs for Advancements, Chapters, Unlocks, Events, Museum entries, and module identifiers.
+- Persist event/advancement transitions transactionally or with an equivalent idempotent design.
 - Make event handlers idempotent where duplicate event delivery/recovery is possible.
 - Use UTC instants for stored event timestamps; convert to configured server timezone for display.
 - Keep config parsing/validation separate from runtime state.
@@ -56,8 +61,8 @@ These rules apply to Claude Code, other coding agents, and human contributors.
 
 ## Documentation rules
 
-- Update `docs/IMPLEMENTATION_STATUS.md` after each feature task.
-- Record significant architectural choices in `docs/decisions/` as ADRs.
+- Update docs/IMPLEMENTATION_STATUS.md after each feature task.
+- Record significant architectural choices in docs/decisions/ as ADRs.
 - Document new config options and defaults.
 - Add migration notes for persisted schema changes.
 - Do not copy PaperMC documentation into project-owned prose without attribution and license review.

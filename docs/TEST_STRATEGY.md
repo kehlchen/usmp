@@ -23,16 +23,19 @@ Before adding MockBukkit or another Paper mocking tool, verify its current suppo
 - disable cleans listeners/tasks/commands/services
 - persisted data remains after disable/enable
 
-### Progression
-- Major Goal required behavior
-- Minor N-of-M formula
-- Optional Goals do not block
-- Secret draw without replacement and persistence
-- Recurring instance uniqueness
-- graph cycle/missing reference validation
-- dynamic target frozen at activation
-- new player inherits unlocked chapter state
-- duplicate completion events are idempotent
+### Advancements
+- PLAYER progress is isolated per UUID
+- SERVER progress is shared and completes only once
+- Server completion and personal contributor credit are separate
+- ALL / ANY / N_OF_M criterion and prerequisite rules
+- Required chapter advancements and quota-group behavior
+- Optional content does not block chapter completion
+- Secret draw without replacement and hidden-information safety
+- Repeatable/event instance uniqueness and history preservation
+- Graph cycle, missing-reference, duplicate-ID, and scope validation
+- Dynamic target frozen at activation
+- New player inherits shared chapter state without retroactive contributor credit
+- Duplicate completion events and reward grants are idempotent
 
 ### Contributions / achievements
 - qualifying contributor receives achievement

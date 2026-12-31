@@ -12,19 +12,24 @@ This is a dependency-aware roadmap, not a promise that every optional feature be
 - [ ] Logging, diagnostics, health report
 - [ ] Setup wizard (GUI + console)
 
-## Progression engine
+## Advancement engine
 
-- [ ] Goal domain model and state machine
-- [ ] Major / Minor / Optional / Secret / Recurring types
-- [ ] N-of-M logic and graph validation
-- [ ] Automatic/manual/hybrid/event detection contracts
-- [ ] Goal submissions and approval permission
-- [ ] Contribution tracking and achievement grants
-- [ ] Unlock graph / unlock adapters
-- [ ] Chapter completion and inherited global progression
-- [ ] Dynamic player-based scaling frozen per instance
-- [ ] Goal tree UI and history
-- [ ] Worldborder expansion integration
+- [ ] Versioned advancement definitions, stable namespaced IDs, and publication validation
+- [ ] PLAYER / SERVER scopes with separate progress identity
+- [ ] Typed criteria engine: FLAG, COUNTER, THRESHOLD, SET_MEMBERSHIP, MANUAL
+- [ ] Trigger registry and event-driven Paper adapters
+- [ ] ALL / ANY / N_OF_M criterion and prerequisite rules
+- [ ] DAG validation, visibility, and advancement query model
+- [ ] Persistence schema, migrations, completion ledger, and idempotency
+- [ ] Personal advancement progress and rewards
+- [ ] Shared server advancements and contributor attribution
+- [ ] Chapter requirements using required IDs and N-of-M quota groups
+- [ ] Manual submissions, review, and audit history
+- [ ] Secret pools, event instances, and repeatable advancement instances
+- [ ] Reward ledger, claim inbox, and safe delivery
+- [ ] Custom /advancements GUI, categories, search, localization, and notifications
+- [ ] Admin preview/publish workflow and legacy Goal migration
+- [ ] Worldborder and Progress Tree integration through durable completion events
 
 ## Chapter content
 

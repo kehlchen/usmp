@@ -6,16 +6,16 @@
 | Persistence | Yes for durable features | repositories, migrations, transactions | Core |
 | Setup | Recommended | GUI/console setup | Core |
 | Progression | Optional product pillar | chapters, goal graph, state machine | Core, Persistence |
-| Goal Approval | Optional submodule | submissions and reviews | Progression |
-| Contributions | Optional submodule | contributor attribution | Progression |
-| Achievements | Optional | player milestones | Core, Persistence |
-| Unlock Engine | Optional | item/mechanic/dimension/QOL unlock adapters | Core; Progression integration optional |
-| World Border | Optional | per-world expansion | Core; Progression integration optional |
-| Progress Tree | Optional | blueprint-based spawn monument | Core; Progression integration optional |
+| Advancement Review | Optional submodule | manual submissions, publication, and review decisions | Advancements |
+| Contributions | Optional submodule | contributor attribution for SERVER advancements | Advancements |
+| Personal Rewards | Optional | player badges, achievement grants, and reward ledger | Core, Persistence; Advancements optional |
+| Unlock Engine | Optional | item/mechanic/dimension/QOL unlock adapters | Core; Advancements integration optional |
+| World Border | Optional | per-world expansion | Core; Advancements integration optional |
+| Progress Tree | Optional | blueprint-based spawn monument | Core; Advancements integration optional |
 | Museum | Optional | donations, registrations, tracker | Core, Persistence |
 | Starter Support | Optional | recurring donated starter packages | Core, Persistence |
 | Events | Optional | timed/region-bound events | Core, Persistence |
-| Dragon Challenge | Optional | configurable Ender Dragon encounter | Core, optional Progression integration |
+| Dragon Challenge | Optional | configurable Ender Dragon encounter | Core, optional Advancements integration |
 | Player Activity | Optional | AFK and active-player service | Core |
 | Sleep | Optional | active-player sleep quota | Core, Player Activity |
 | Death Protection | Optional | persistent protected death caches | Core, Persistence |
