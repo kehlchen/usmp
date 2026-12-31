@@ -23,19 +23,15 @@ Before adding MockBukkit or another Paper mocking tool, verify its current suppo
 - disable cleans listeners/tasks/commands/services
 - persisted data remains after disable/enable
 
-### Advancements
-- PLAYER progress is isolated per UUID
-- SERVER progress is shared and completes only once
-- Server completion and personal contributor credit are separate
-- ALL / ANY / N_OF_M criterion and prerequisite rules
-- Required chapter advancements and quota-group behavior
-- Optional content does not block chapter completion
-- Secret draw without replacement and hidden-information safety
-- Repeatable/event instance uniqueness and history preservation
-- Graph cycle, missing-reference, duplicate-ID, and scope validation
-- Dynamic target frozen at activation
-- New player inherits shared chapter state without retroactive contributor credit
-- Duplicate completion events and reward grants are idempotent
+### Minecraft advancements
+- Redesigned vanilla content covers the intended tabs and does not duplicate vanilla advancements
+- Per-player UUID progress is isolated and persists across restart
+- Criteria and parent/child requirements validate correctly
+- Hidden advancement details do not leak
+- Vanilla XP points are granted exactly once per player per advancement
+- No items, money, permissions, ranks, skill points, custom levels, or other rewards are granted
+- Vanilla gameplay remains intact and third-party advancement compatibility follows policy
+- Real Paper/client tests verify the actual advancement screen and replacement behavior
 
 ### Contributions / achievements
 - qualifying contributor receives achievement
