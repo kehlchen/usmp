@@ -58,14 +58,18 @@ jobs:
             // Codex writes its live review state to a summary issue comment.
             // It can also submit a separate review receipt, so inspect both
             // sources to keep the fallback path reliable.
-            const [{ data: comments }, { data: reviews }] = await Promise.all([
+            const [{ data: comments }, { data: reviews }, { data: pullRequest }] = await Promise.all([
               github.rest.issues.listComments({
                 owner, repo, issue_number: issueNumber, per_page: 100
               }),
               github.rest.pulls.listReviews({
                 owner, repo, pull_number: issueNumber, per_page: 100
+              }),
+              github.rest.pulls.get({
+                owner, repo, pull_number: issueNumber
               })
             ]);
+            const currentHeadSha = pullRequest.head.sha;
 
             const newestFirst = (items) => items.sort((a, b) =>
               new Date(b.updated_at || b.submitted_at || b.created_at) -
@@ -138,7 +142,10 @@ jobs:
               }
             }
 
-            if (state) {
+            const summaryMatchesCurrentHead =
+              state?.code_review?.commit_sha === currentHeadSha;
+
+            if (state && summaryMatchesCurrentHead) {
               const reports = [state.code_review, state.security_review]
                 .filter(item => item && typeof item.status === 'string');
 
@@ -165,21 +172,30 @@ jobs:
                 reason = 'Codex review is running or its final findings state is not known yet.';
               }
             } else {
+              if (state && !summaryMatchesCurrentHead) {
+                core.info('The latest Codex summary targets an older commit; keeping the waiting label.');
+              }
+
               // Older Codex review receipts are stored as PR reviews rather
-              // than issue comments. Use the newest receipt as a safe fallback.
+              // than issue comments. Accept a receipt only for the current
+              // head commit so an old finding cannot label a newer commit.
               const receipts = newestFirst([
                 ...codexComments,
                 ...codexReviews
               ].filter(item => item.body.includes('codex-review-receipt:v1')));
 
-              const receipt = receipts[0];
+              const receipt = receipts.find(item => {
+                const match = item.body.match(/Reviewed commit:\\s*`([0-9a-f]{7,40})`/i);
+                return match && currentHeadSha.startsWith(match[1]);
+              });
+
               if (receipt) {
                 if (receipt.body.includes(':findings -->')) {
                   label = 'codex-comment';
-                  reason = 'Codex submitted a review receipt containing findings.';
+                  reason = 'Codex submitted a review receipt containing findings for the current commit.';
                 } else if (receipt.body.toLowerCase().includes("didn't find any major issues")) {
                   label = 'codex-approved';
-                  reason = 'Codex reported no major issues.';
+                  reason = 'Codex reported no major issues for the current commit.';
                 }
               }
             }
