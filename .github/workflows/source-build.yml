@@ -107,7 +107,8 @@ jobs:
             exit 1
           fi
 
-          VERSION="$(gradle -q properties | sed -n 's/^version: //p' | head -n 1)"
+          GRADLE_PROPERTIES="$(gradle -q properties)"
+          VERSION="$(printf '%s\n' "$GRADLE_PROPERTIES" | sed -n 's/^version: //p')"
           if [ -z "$VERSION" ] || [[ "$VERSION" == *SNAPSHOT* ]]; then
             echo "Refusing to publish invalid or SNAPSHOT version: $VERSION" >&2
             exit 1
