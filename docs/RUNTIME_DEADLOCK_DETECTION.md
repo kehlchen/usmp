@@ -26,11 +26,14 @@ next graph edge. A cycle in this thread → lock → owner chain is reported as 
 potential deadlock. Successful acquisitions, releases, failed try-locks and
 interrupted/timed-out waits update or clear the corresponding tracking state.
 Reports include thread names/IDs, lock IDs/descriptions, current owners, and
-best-effort stack locations.
+best-effort stack locations. Nonpositive timed `tryLock` calls are treated as
+immediate probes and never add wait-for edges. If the reporter throws a runtime
+exception, the detector logs the failure through the JVM system logger while
+keeping the lock operation isolated from the callback failure.
 
 Graph state is protected by a private short-lived monitor. The monitor is never
 held while acquiring or releasing the application lock, and reporter callbacks
-run outside it. Reporter runtime exceptions are isolated from lock behavior.
+run outside it. Reporter runtime exceptions are logged and isolated from lock behavior.
 Dead threads are pruned on the next tracking operation.
 
 ## Overhead and limitations
