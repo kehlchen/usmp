@@ -72,7 +72,6 @@ jobs:
               if (jsonStart >= 0 && jsonEnd >= 0) {
                 try {
                   const state = JSON.parse(summary.body.slice(jsonStart, jsonEnd + 1));
-                  const state = JSON.parse(match[1]);
                   const review = state.code_review;
                   const security = state.security_review;
 
