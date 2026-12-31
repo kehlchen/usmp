@@ -152,7 +152,7 @@ public final class DeadlockDetector {
             boolean acquired = false;
             try { delegate.lock(); acquired = true; }
             finally {
-                if (acquired) detector.acquired(this);
+                if (acquired) { acquisitions.incrementAndGet(); detector.acquired(this); }
                 else detector.cancelledWait();
             }
         }
@@ -162,7 +162,7 @@ public final class DeadlockDetector {
             boolean acquired = false;
             try { delegate.lockInterruptibly(); acquired = true; }
             finally {
-                if (acquired) detector.acquired(this);
+                if (acquired) { acquisitions.incrementAndGet(); detector.acquired(this); }
                 else detector.cancelledWait();
             }
         }
@@ -170,7 +170,7 @@ public final class DeadlockDetector {
         /** Non-blocking: records the attempt and result but never adds a wait-for edge. */
         public boolean tryLock() {
             boolean acquired = delegate.tryLock();
-            if (acquired) detector.acquired(this);
+            if (acquired) { acquisitions.incrementAndGet(); detector.acquired(this); }
             return acquired;
         }
 
@@ -179,7 +179,7 @@ public final class DeadlockDetector {
             boolean acquired = false;
             try { acquired = delegate.tryLock(timeout, unit); return acquired; }
             finally {
-                if (acquired) detector.acquired(this);
+                if (acquired) { acquisitions.incrementAndGet(); detector.acquired(this); }
                 else detector.cancelledWait();
             }
         }

@@ -60,6 +60,9 @@ class DeadlockDetectorTest {
         assertFalse(worker.isAlive());
         assertFalse(contender.isAlive());
         assertNull(report.get());
+        assertEquals(4, lock.acquisitionAttempts());
+        assertEquals(3, lock.successfulAcquisitions());
+        assertEquals(3, lock.releases());
     }
 
     @Test
