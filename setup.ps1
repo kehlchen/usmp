@@ -59,10 +59,18 @@ $PaperApiVersion = $PaperApiLine.Substring('paperApiVersion='.Length)
 if ($Jdk25Available) {
     $GradleVersion = '9.2.1'
     $GradleCommand = Get-Command gradle -ErrorAction SilentlyContinue
+    $GradleExe = $null
     if ($GradleCommand) {
-        $GradleExe = $GradleCommand.Source
-        if (-not $GradleExe) { $GradleExe = $GradleCommand.Name }
-    } else {
+        $CandidateGradle = $GradleCommand.Source
+        if (-not $CandidateGradle) { $CandidateGradle = $GradleCommand.Name }
+        $GradleVersionLine = (& $CandidateGradle --version | Select-String '^Gradle ' | Select-Object -First 1)
+        if ($GradleVersionLine -and $GradleVersionLine.Line -eq "Gradle $GradleVersion") {
+            $GradleExe = $CandidateGradle
+        } else {
+            Write-Warning "System Gradle version differs from $GradleVersion; using the local pinned distribution."
+        }
+    }
+    if (-not $GradleExe) {
         $ToolsDir = Join-Path $Root '.tools'
         $GradleHome = Join-Path $ToolsDir "gradle-$GradleVersion"
         $GradleExe = Join-Path $GradleHome 'bin\gradle.bat'

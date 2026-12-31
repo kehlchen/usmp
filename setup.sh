@@ -51,9 +51,17 @@ PAPER_API_VERSION="$(sed -n 's/^paperApiVersion=//p' "$ROOT/gradle.properties" |
 [[ -n "$PAPER_API_VERSION" ]] || fail "paperApiVersion is missing in gradle.properties"
 
 if [[ "$JDK25_AVAILABLE" == true ]]; then
+  GRADLE_BIN=""
   if command -v gradle >/dev/null 2>&1; then
-    GRADLE_BIN="$(command -v gradle)"
-  else
+    SYSTEM_GRADLE="$(command -v gradle)"
+    SYSTEM_GRADLE_VERSION="$("$SYSTEM_GRADLE" --version | head -n 1)"
+    if [[ "$SYSTEM_GRADLE_VERSION" == "Gradle $GRADLE_VERSION" ]]; then
+      GRADLE_BIN="$SYSTEM_GRADLE"
+    else
+      warn "System Gradle $SYSTEM_GRADLE_VERSION found; using local Gradle $GRADLE_VERSION."
+    fi
+  fi
+  if [[ -z "$GRADLE_BIN" ]]; then
     if [[ ! -x "$GRADLE_HOME_LOCAL/bin/gradle" ]]; then
       log "Bootstrapping Gradle $GRADLE_VERSION locally"
       mkdir -p "$ROOT/.tools"

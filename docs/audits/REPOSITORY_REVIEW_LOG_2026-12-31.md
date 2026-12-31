@@ -29,6 +29,8 @@ This log records the repository-wide review work and every change prepared in th
 | AUD-12 | Low | .gitignore contained duplicate entries and did not consistently ignore local setup status. | Consolidate ignore rules and ignore docs/reference/SETUP_STATUS.md. | File content reviewed. |
 | AUD-13 | Low | Agent task board lacked focused tasks for datapack replacement and XP crash safety. | Add ADV-T03 and ADV-T04 with scope, dependencies, and acceptance criteria. | References checked against existing ADV IDs. |
 | AUD-14 | Low | Publishing metadata mislabeled the plugin project version as gradle_version. | Rename the field to project_version and add gradle_distribution_version=9.2.1; keep Minecraft API/game version facts explicit. | Updated JSON parsed and serialized successfully.
+| AUD-15 | Medium | First CI run compiled and packaged successfully but could not start JUnit because the JUnit Platform launcher was absent from the test runtime classpath. | Add junit-platform-launcher as testRuntimeOnly, version-managed by the existing JUnit BOM. | Follow-up CI run 52968798763 passed on commit 63abca3; build, check, unit tests, and packaging succeeded. |
+| AUD-16 | Low | Setup scripts accepted any system Gradle version even though the workspace/CI uses 9.2.1. | Use system Gradle only when its version is exactly 9.2.1; otherwise bootstrap the pinned local distribution. | Static review only; setup scripts still need OS-specific execution. |
 
 ## Files changed
 
@@ -76,7 +78,7 @@ This log records the repository-wide review work and every change prepared in th
 - Follow-up GitHub Actions run (52968798763) on commit 63abca367cccb911e7e48f792b94f356a5b38ff0 completed successfully: Gradle clean check build passed, including the descriptor test.
 - Shell setup, PowerShell setup, and Git hooks were not executed on their target operating systems.
 - Real Paper server/client integration was not run; no integration harness exists.
-- GitHub Actions run must pass on the PR before merge.
+- Follow-up GitHub Actions run (52968798763) passed on commit 63abca367cccb911e7e48f792b94f356a5b38ff0. The final documentation-only commit triggered another CI run; that run must pass before merge.
 
 ## Remaining open risks
 
