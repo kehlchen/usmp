@@ -112,7 +112,5 @@
   "asset_requirements": {
     "project_icon": "Original square PNG, ideally 512x512.",
     "screenshots": "Capture from an actual server running the exact release. No fabricated gameplay or UI screenshots."
-  },
-  "feature_checklist_path": "docs/FEATURE_CHECKLIST.md",
-  "release_evidence_rule": "Every advertised capability must map to a feature ID in docs/FEATURE_CHECKLIST.md with implementation and test evidence for the exact release."
+  }
 }
