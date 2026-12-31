@@ -38,7 +38,7 @@ This log records the repository-wide review work and every change prepared in th
 ### Build, setup, and automation
 - build.gradle.kts; gradle.properties; src/main/resources/plugin.yml; src/test/java/dev/kehlchen/ultimatesmp/PluginDescriptorTest.java
 - setup.sh; setup.ps1; .gitignore; .githooks/pre-commit; scripts/quick-check.sh; scripts/claude-pre-commit-check.py
-- .github/workflows/ci.yml; docs/TEST_STRATEGY.md
+- .github/workflows/ci.yml (Linux build/test and Windows PowerShell parser jobs); docs/TEST_STRATEGY.md
 
 ### Agent instructions and task delegation
 - AGENTS.md; CLAUDE.md; .claude/rules/paper-api.md
@@ -78,10 +78,11 @@ This log records the repository-wide review work and every change prepared in th
 - Added junit-platform-launcher to testRuntimeOnly.
 - Follow-up GitHub Actions run (52968798763) on commit 63abca367cccb911e7e48f792b94f356a5b38ff0 completed successfully: Gradle clean check build passed, including the descriptor test.
 - Final code/setup CI run (52969559843) passed Bash syntax checks, Python compilation, publishing JSON parsing, Gradle clean check build, unit tests, and packaging.
-- Shell setup, PowerShell setup, and Git hooks were not executed on their target operating systems.
+- Bash syntax is checked in Linux CI; PowerShell syntax is checked by the Windows PowerShell parser job. The setup scripts themselves and Git hooks were not executed end-to-end on their target operating systems.
 - Real Paper server/client integration was not run; no integration harness exists.
 - Follow-up GitHub Actions run (52968798763) passed on commit 63abca367cccb911e7e48f792b94f356a5b38ff0. Final code/setup CI run (52969559843) passed on commit dc142d305ec8695a71ffa7ff6a88108fd71477d6.
 - Current branch-head PR CI run (52969792950) passed on commit a6d68acb5fc4252f7c20c17d1e0a8d07eae35b3c.
+- Added a Windows CI job that parses setup.ps1 with the Windows PowerShell parser; the workflow run for this added job is pending.
 
 ## Remaining open risks
 
