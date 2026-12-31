@@ -21,14 +21,14 @@ import java.util.logging.Logger;
  * Thread-safe synchronous event dispatcher with deterministic registration-order delivery.
  *
  * <p>Two locks separate subscription state from dispatch serialization. The state lock protects
- * the subscription map and is never held while listeners run. A separate dispatch lock serializes
- * dispatch passes across threads, but is never acquired by lifecycle cleanup, so a listener may
- * call back into module lifecycle/query APIs without lock inversion. Subscription changes from
- * other threads are safe during a dispatch: the snapshot order is fixed up front and listeners
- * unsubscribed before invocation are skipped. Same-thread recursive dispatch or subscription
- * changes are rejected through the shared {@link ReentrancyGuard}. Each listener exception is
- * logged and recorded in the immutable {@link DispatchResult}, allowing remaining listeners to
- * execute.
+ * the subscription map and invocation-start reservations and is never held while listeners run.
+ * A separate dispatch lock serializes dispatch passes across threads, but is never acquired by
+ * lifecycle cleanup, so a listener may call back into module lifecycle/query APIs without lock
+ * inversion. Subscription removal and invocation-start reservation are linearized by the state
+ * lock: a listener whose reservation wins may finish, while a listener whose removal wins is
+ * skipped. Same-thread recursive dispatch or subscription changes are rejected through the shared
+ * {@link ReentrancyGuard}. Each listener exception is logged and recorded in the immutable
+ * {@link DispatchResult}, allowing remaining listeners to execute.
  */
 public final class DefaultEventDispatcher implements EventDispatcher {
     private final Logger logger;
@@ -94,7 +94,7 @@ public final class DefaultEventDispatcher implements EventDispatcher {
             List<DispatchResult.ListenerFailure> failures = new ArrayList<>();
             int listenerCount = 0;
             for (Subscription subscription : matching) {
-                if (!subscription.active) {
+                if (!subscription.tryBeginInvocation()) {
                     continue;
                 }
                 listenerCount++;
@@ -187,6 +187,23 @@ public final class DefaultEventDispatcher implements EventDispatcher {
             this.owner = owner;
             this.eventType = eventType;
             this.handler = handler;
+        }
+
+        /**
+         * Atomically reserves the invocation start against unsubscribe and owner cleanup.
+         *
+         * <p>The successful reservation is the invocation's linearization point. If it wins,
+         * the callback is considered in flight and may complete even if cleanup follows before
+         * the Java handler method is entered. If cleanup wins, this method returns false and the
+         * callback is never invoked. The state lock is released before user code executes.
+         */
+        private boolean tryBeginInvocation() {
+            stateLock.lock();
+            try {
+                return active;
+            } finally {
+                stateLock.unlock();
+            }
         }
 
         @Override
