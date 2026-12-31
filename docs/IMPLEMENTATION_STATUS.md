@@ -31,6 +31,8 @@ Update this file after every completed Claude Code implementation task. Use [FEA
 - [ ] Statistics/economy/trade
 - [ ] Web dashboard
 
+- Web Dashboard frontend preview (2026-12-31, `feature/web-dashboard-frontend`): added a static, dependency-free public/admin dashboard under `src/main/resources/web-dashboard/` with isolated mock data and local-only navigation, filters, search and preview dialogs. This is presentation work only. WEB-01 (public API), WEB-02 (authenticated administration API), runtime hosting, authentication/authorization, real data integration and WEB-03 end-to-end acceptance remain unimplemented; do not mark the dashboard feature complete.
+
 ## CORE-03 progress
 
 Implemented in this slice:
