@@ -23,6 +23,16 @@
     if (!response.ok) throw new Error(`GitHub raw content returned ${response.status} for ${path}`);
     return response.text();
   }
+  async function getAll(path) {
+    const items = [];
+    for (let page = 1; ; page += 1) {
+      const separator = path.includes("?") ? "&" : "?";
+      const batch = await get(`${path}${separator}per_page=100&page=${page}`);
+      if (!Array.isArray(batch)) throw new Error(`Expected a paginated array from ${path}`);
+      items.push(...batch);
+      if (batch.length < 100) return items;
+    }
+  }
   async function optional(path, fallback) { try { return await get(path); } catch { return fallback; } }
   function text(id, value) { $(id).textContent = value ?? "—"; }
   function link(url, label, meta) {
@@ -89,10 +99,10 @@
       text("language",repo.language || "—");text("license",repo.license?.spdx_id || "Not specified");
       const [commits,prs,issues,branches,contributors,releases,runs,checklist,buildStats]=await Promise.all([
         get(`${API}/commits?sha=${encodeURIComponent(branch)}&per_page=100`),
-        get(`${API}/pulls?state=open&per_page=100`),
-        get(`${API}/issues?state=open&per_page=100`),
-        get(`${API}/branches?per_page=100`),
-        optional(`${API}/contributors?per_page=100`,[]),
+        getAll(`${API}/pulls?state=open`),
+        getAll(`${API}/issues?state=open`),
+        getAll(`${API}/branches`),
+        getAll(`${API}/contributors`),
         optional(`${API}/releases?per_page=1`,[]),
         optional(`${API}/actions/workflows/ci.yml/runs?per_page=1`,{workflow_runs:[]}),
         getText(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${branch}/docs/FEATURE_CHECKLIST.md`),
