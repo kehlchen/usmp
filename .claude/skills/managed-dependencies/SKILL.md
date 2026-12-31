@@ -11,6 +11,8 @@ Read `docs/integrations/MANAGED_DEPENDENCIES.md` before changing this area.
 - Paper plugin JARs are executable code: stage to `plugins/`, require restart, never hot-load.
 - Datapacks are world-scoped content: install under the selected world's `datapacks/` directory.
 - Terralith is a datapack on Paper, not a Paper plugin. Never select its Fabric/Forge/NeoForge artifact.
+- External artifact policy defaults to manual; metadata checks may run, but every download/install/update requires explicit administrator action and confirmation.
+- Terralith is optional, never required, and must never be auto-downloaded or auto-installed.
 - Terralith is unsafe to remove after world generation; warn and lock removal once chunks may have been generated.
 - Gradle libraries are build-time dependencies and must not be managed by this runtime feature.
 
@@ -21,7 +23,7 @@ Read `docs/integrations/MANAGED_DEPENDENCIES.md` before changing this area.
 4. Implement asynchronous metadata/download work with bounded timeouts and size limits.
 5. Verify HTTPS destination policy, SHA-512, archive safety and target paths.
 6. Stage atomically, create backups, record an audit/install ledger and support rollback where safe.
-7. Require explicit owner approval for new external projects and risky updates.
+7. Require explicit administrator selection and confirmation for every install and update. Never background-download or auto-install artifacts.
 8. Add unit tests plus Paper integration tests for lifecycle/filesystem behavior.
 9. Document restart/reload requirements and world compatibility limitations.
 

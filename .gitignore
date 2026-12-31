@@ -5,11 +5,11 @@ build/
 .tools/
 .venv/
 **/.venv/
-tools/paper-docs-mcp/.venv/
 docs/reference/papermc-docs/
 docs/reference/paper-javadocs/
 docs/reference/*.jar
 docs/reference/generated/
+docs/reference/SETUP_STATUS.md
 .idea/
 *.iml
 *.log
@@ -29,8 +29,3 @@ Thumbs.db
 .claude/settings.local.json
 __pycache__/
 *.py[cod]
-.venv/
-.tools/
-docs/reference/papermc-docs/
-docs/reference/paper-javadocs/
-docs/reference/SETUP_STATUS.md

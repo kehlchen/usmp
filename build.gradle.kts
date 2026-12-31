@@ -14,6 +14,7 @@ repositories {
 }
 
 val paperApiVersion = providers.gradleProperty("paperApiVersion").get()
+val minecraftVersion = providers.gradleProperty("minecraftVersion").get()
 val javaVersion = providers.gradleProperty("javaVersion").get().toInt()
 val paperJavadocs by configurations.creating {
     isCanBeConsumed = false
@@ -34,12 +35,22 @@ java {
     withSourcesJar()
 }
 
+tasks.processResources {
+    inputs.property("projectVersion", project.version)
+    inputs.property("minecraftVersion", minecraftVersion)
+    filesMatching("plugin.yml") {
+        expand("version" to project.version, "apiVersion" to minecraftVersion)
+    }
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(javaVersion)
 }
 
 tasks.test {
+    systemProperty("projectVersion", project.version.toString())
+    systemProperty("minecraftVersion", minecraftVersion)
     useJUnitPlatform()
     testLogging {
         events("passed", "skipped", "failed")
@@ -53,8 +64,7 @@ idea {
     }
 }
 
-// Downloads the exact Javadoc classifier matching paperApiVersion.
-// This uses Paper's official Maven repository and Gradle resolution.
+// Downloads the configured Paper API Javadocs through Gradle dependency resolution.
 tasks.register<Copy>("downloadPaperJavadocs") {
     group = "documentation"
     description = "Resolve and extract the configured Paper API Javadocs into docs/reference/paper-javadocs."
@@ -66,6 +76,7 @@ tasks.register<Copy>("downloadPaperJavadocs") {
 tasks.register("printPaperConfiguration") {
     group = "help"
     doLast {
+        println("Minecraft target: $minecraftVersion")
         println("Paper API: $paperApiVersion")
         println("Java toolchain: $javaVersion")
     }

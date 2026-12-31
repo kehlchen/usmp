@@ -1,5 +1,7 @@
 # Community Goal Contributions and Achievements
 
+Use the `goal-system-design` skill for this community Goal task. Keep the personal Minecraft advancement system separate.
+
 Read docs/PRODUCT_SPEC.md and docs/PROGRESSION_DESIGN.md before implementation. This task concerns community Goal contributions, not Minecraft advancement rewards.
 
 Implement contributor attribution for community Goals:

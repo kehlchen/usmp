@@ -1,0 +1,86 @@
+# Repository Review Log — 2026-12-31
+
+This log records the repository-wide review work and every change prepared in the associated pull request. A proposed fix is not marked verified until its CI or runtime check passes.
+
+## Review scope
+
+- Repository: https://github.com/kehlchen/usmp
+- Base branch: main
+- Tracked-file inventory: 113 files at the start of this review.
+- Areas reviewed: build configuration, plugin bootstrap and descriptor, tests, setup scripts, local hooks, GitHub Actions, Claude agents/skills/rules, all 31 implementation prompts, product and technical specifications, feature checklist, roadmap, publishing materials, integrations, and repository hygiene.
+- Runtime state: development scaffold only. The plugin entry point logs startup/shutdown; gameplay modules are not implemented.
+- Feature checklist baseline: 95 feature IDs, no duplicate IDs, all acceptance boxes unchecked. The checklist is a specification, not implementation evidence.
+
+## Findings and actions
+
+| ID | Severity | Finding | Action taken | Verification status |
+|---|---|---|---|---|
+| AUD-01 | High | Bootstrap importer had contents: write, reconstructed an archive, and pushed generated files directly to main. Archive chunks were absent from the tracked tree. | Remove importer workflow and bootstrap script; maintain source files directly; add read-only build/test CI. | Workflow definition reviewed; CI run pending. |
+| AUD-02 | High | Vanilla advancement replacement had no viable Paper API strategy. advancementIterator cannot remove entries; deprecated UnsafeValues removal only deletes entries previously loaded through its own load API. | Add ADR 0005 and align advancement spec, architecture, roadmap, skill, and checklist around a managed datapack. Prohibit NMS/reflection/packet interception/iterator mutation shortcuts. | Paper 26.4.1 Javadocs checked. Runtime/client compatibility unverified. |
+| AUD-03 | High | XP exactly-once behavior crossed player-data and plugin-database stores without a crash protocol. | Require a durable grant journal/marker and recovery/reconciliation tests. State that a database transaction alone cannot guarantee exactly-once delivery across both stores. | Design requirement documented; no runtime implementation or crash test exists. |
+| AUD-04 | High | External dependency docs allowed approved-manifest background downloads, conflicting with manual approval and Terralith optionality. | Default artifact policy is manual. Metadata checks may run, but every download/install/update needs explicit admin action and confirmation. Terralith is optional and never auto-installed. | Documentation aligned; no dependency installer exists. |
+| AUD-05 | Medium | Plugin descriptor omitted api-version and its version was separate from Gradle. | Generate descriptor version from project.version and api-version from minecraftVersion; extend descriptor smoke test. | Gradle/test changes prepared; CI must run. |
+| AUD-06 | Medium | Linux and Windows setup behavior differed; shell setup could attempt Gradle without Java and Windows setup omitted parts of the setup report/hook flow. | Align setup behavior, skip Gradle/Javadocs when Java 25 is unavailable, write setup status, configure Git hooks when inside the repo. | Static review only; scripts not run on target operating systems. |
+| AUD-07 | Medium | Local pre-commit hook blocked commits when no wrapper was present, even if no local Gradle existed. | Use wrapper or system Gradle when available; otherwise warn and defer hard validation to required CI. | Static review only; hooks not executed on Linux/Windows. |
+| AUD-08 | Medium | goal-system-design contained Minecraft advancement guidance. | Split community Goal and personal Minecraft advancement skills; update CLAUDE instructions and Goal prompts. | File/path consistency reviewed; Claude skill loading not executed. |
+| AUD-09 | Medium | README/setup docs described a workspace ZIP, new repository creation, and initial push although this is already a normal Git repo. | Rewrite instructions around cloning the existing repo, feature branches/PRs, and rerunning setup after installing JDK 25. | Cross-checked against repository tree. |
+| AUD-10 | Medium | No read-only PR build/test workflow existed despite docs requiring a build-and-test check. | Add CI with contents: read, JDK 25, Gradle 9.2.1, and clean check build. | Workflow reviewed; actual run pending. |
+| AUD-11 | Medium | Publishing had a second PUBLISHING_ENABLED environment flag in addition to publication.enabled in project.json. | Remove the environment flag; project.json remains the only publication gate. | JSON parsed before metadata edits; template reviewed. |
+| AUD-12 | Low | .gitignore contained duplicate entries and did not consistently ignore local setup status. | Consolidate ignore rules and ignore docs/reference/SETUP_STATUS.md. | File content reviewed. |
+| AUD-13 | Low | Agent task board lacked focused tasks for datapack replacement and XP crash safety. | Add ADV-T03 and ADV-T04 with scope, dependencies, and acceptance criteria. | References checked against existing ADV IDs. |
+
+## Files changed
+
+### Build, setup, and automation
+- build.gradle.kts; gradle.properties; src/main/resources/plugin.yml; src/test/java/dev/kehlchen/ultimatesmp/PluginDescriptorTest.java
+- setup.sh; setup.ps1; .gitignore; .githooks/pre-commit; scripts/quick-check.sh; scripts/claude-pre-commit-check.py
+- .github/workflows/ci.yml; docs/TEST_STRATEGY.md
+
+### Agent instructions and task delegation
+- AGENTS.md; CLAUDE.md; .claude/rules/paper-api.md
+- .claude/skills/goal-system-design/SKILL.md; .claude/skills/minecraft-advancement-design/SKILL.md; .claude/skills/managed-dependencies/SKILL.md
+- docs/AGENT_TASKS.md; prompts/06_GOAL_ENGINE.md; prompts/07_CHAPTERS_AND_GOAL_TREE.md; prompts/09_CONTRIBUTIONS_AND_ACHIEVEMENTS.md; prompts/10_SECRET_AND_RECURRING_GOALS.md; prompts/31_MANAGED_EXTERNAL_DEPENDENCIES.md; prompts/README.md
+
+### Product, architecture, and release documentation
+- README.md; DEVELOPMENT_CHECKLIST.md; CONTRIBUTING.md; CHANGELOG.md
+- docs/SETUP_MANUAL_STEPS.md; docs/IMPLEMENTATION_STATUS.md; docs/CONFIGURATION_DESIGN.md; docs/PRODUCT_SPEC.md; docs/TECHNICAL_ARCHITECTURE.md; docs/ROADMAP.md; docs/ADVANCEMENT_SYSTEM.md; docs/FEATURE_CHECKLIST.md
+- docs/decisions/0002-paper-api-only.md; docs/decisions/0005-datapack-based-advancement-replacement.md; docs/integrations/MANAGED_DEPENDENCIES.md
+- publishing/.env.example; publishing/project.json; publishing/README.md; publishing/RELEASE_CHECKLIST.md
+
+### Added
+- .github/workflows/ci.yml
+- .claude/skills/minecraft-advancement-design/SKILL.md
+- docs/decisions/0005-datapack-based-advancement-replacement.md
+- docs/audits/BASELINE_AUDIT_2026-12-31.md
+- docs/audits/REPOSITORY_REVIEW_LOG_2026-12-31.md
+
+### Removed
+- .github/workflows/bootstrap-import.yml
+- bootstrap-workspace.sh
+
+## External API verification
+
+- Paper 26.4.1 Server Javadocs: https://jd.papermc.io/paper/26.4.1/org/bukkit/Server.html
+- Paper 26.4.1 UnsafeValues Javadocs: https://jd.papermc.io/paper/26.4.1/org/bukkit/UnsafeValues.html
+- Paper plugin.yml documentation: https://docs.papermc.io/paper/dev/plugin-yml/
+
+## Verification record
+
+- Repository tree inventory: 113 tracked files.
+- Feature checklist: 95 stable IDs, no duplicates before edits. Newly added criteria remain unchecked.
+- publishing/project.json parsed successfully before metadata edits; updated JSON was serialized from a parsed object.
+- Paper API constraints verified against official Paper 26.4.1 Javadocs.
+- Local Gradle build and unit tests were not run in this review session.
+- Shell setup, PowerShell setup, and Git hooks were not executed on their target operating systems.
+- Real Paper server/client integration was not run; no integration harness exists.
+- GitHub Actions run must pass on the PR before merge.
+
+## Remaining open risks
+
+1. Managed datapack strategy is an implementation direction, not a proven runtime solution. Verify 26.4.1 datapack format, vanilla recipe unlocks, third-party namespace conflicts, module disable, rollback, and live reload/restart.
+2. Exactly-once XP delivery may not be provable across separate player-data and plugin-database persistence. Do not claim it until crash-injection tests prove the chosen protocol.
+3. paperApiVersion=26.4.1.build.+ is dynamic. Record the resolved Paper build for every release; consider dependency locking/pinning.
+4. Gradle wrapper files are not committed. Local setup generates them; CI installs Gradle 9.2.1 directly.
+5. CI checks compilation, unit tests, and packaging only. It does not start a Paper server or verify client-visible behavior.
+6. TEAM-01 (Teams) and SHOP-01 (Player Shops) remain SPEC REQUIRED.
+7. The repository remains a scaffold. No gameplay feature in the checklist should be advertised as implemented.

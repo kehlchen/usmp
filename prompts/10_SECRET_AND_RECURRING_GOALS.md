@@ -1,5 +1,7 @@
 # Secret and Recurring Community Goals
 
+Use the `goal-system-design` skill for this community Goal task. Keep the personal Minecraft advancement system separate.
+
 Read docs/PRODUCT_SPEC.md and docs/PROGRESSION_DESIGN.md before implementation. This task concerns community Goals and event instances, not Minecraft advancements.
 
 Implement secret and recurring Goal behavior according to the existing Goal design:

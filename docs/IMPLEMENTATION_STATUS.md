@@ -6,7 +6,9 @@ Update this file after every completed Claude Code implementation task. Use [FEA
 
 - Workspace scaffold: prepared.
 - Plugin feature implementation: not started.
-- Paper Docs MCP: scaffolded; run `./setup.sh` to download docs and install dependencies.
+- Paper Docs MCP: scaffolded; run `./setup.sh` or `setup.ps1` to download docs and install dependencies.
+- Build/test CI: configured in `.github/workflows/ci.yml`; verifies compilation, unit tests, and packaging only.
+- Real Paper integration harness: not implemented; CI does not verify live server/client behavior.
 - Build target: configured in `gradle.properties`.
 
 ## Completed

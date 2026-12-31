@@ -11,7 +11,8 @@ storage:
     file: data/ultimatesmp.db
 
 modules:
-  progression: true
+  progression: true # Shared community Goals and chapter progression.
+  minecraft-advancements: true # Separate personal vanilla-style tree; enabled by default.
   museum: true
   progress-tree: false
   events: true
@@ -34,6 +35,13 @@ worlds:
     name: world_the_end
     border:
       enabled: true
+```
+
+## External content policy
+
+```yaml
+external-content:
+  install-policy: manual # Metadata checks may run; every artifact install/update requires explicit admin confirmation.
 ```
 
 ## Scaling

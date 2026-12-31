@@ -56,11 +56,19 @@ For each task:
 
 A feature is done only when implementation, validation, tests, documentation, configuration examples, integration behavior, and relevant migration/backward-compatibility considerations are covered. Report exact commands run and test outcomes.
 
+## Domain skills
+
+- Use `goal-system-design` for shared community Goals, chapters, and contributor attribution.
+- Use `minecraft-advancement-design` for personal Minecraft advancements and XP-point rewards.
+- Read ADR 0005 before changing vanilla advancement replacement or its datapack lifecycle.
+
 ## Managed third-party content
 
 - Read `docs/integrations/MANAGED_DEPENDENCIES.md` and use the `managed-dependencies` skill for all external plugin/datapack work.
+- The default external-content policy is manual. Metadata searches/checks may run, but every artifact download, install, or update requires explicit administrator action and confirmation.
 - Distinguish Paper plugin JARs, world datapacks, resource packs and Gradle libraries. They have different installation and lifecycle rules.
 - Terralith is a datapack on Paper. Resolve only its datapack artifact for the exact Minecraft version; never install its Fabric/Forge/NeoForge mod JAR.
 - Never hot-load or hot-unload plugin JARs. Stage them and require a controlled restart.
 - Require explicit owner approval for new external projects and risky updates. Verify provider SHA-512 and validate downloads/archives before installation.
+- Terralith is optional, never required, and must never be auto-downloaded or auto-installed, including from a built-in manifest or scheduled task.
 - Terralith must display a prominent world-generation warning and must not offer unsafe removal after world generation.

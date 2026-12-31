@@ -58,6 +58,17 @@ Activation must validate dependencies before registering anything. Failure must 
 - Use stable string IDs and UUIDs.
 - Add unique constraints/idempotency keys for achievements, payments, donations, and completion effects.
 
+## Managed datapack resources
+
+Some features require versioned Minecraft datapack content (for example, the redesigned advancement tree). Treat these as managed world resources, not arbitrary plugin-owned files:
+
+- Keep generated datapacks under a stable plugin-owned name and version.
+- Record ownership and hashes so updates/removal never overwrite or delete another datapack.
+- Validate the exact Minecraft pack format and all definitions before activation.
+- Back up the previous managed pack before updates and preserve rollback data.
+- Use the supported server datapack lifecycle; require a restart when live reload is not verified.
+- Preserve unrelated datapacks and third-party namespaces.
+
 ## Commands and GUIs
 
 - Central command registration abstraction.

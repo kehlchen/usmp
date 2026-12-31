@@ -26,7 +26,7 @@ A separate progression chapter for community-unlocked convenience and personaliz
 
 ## Minecraft advancements
 
-The vanilla-style Minecraft advancement tree is completely redesigned for Ultimate SMP and is separate from community Goals and chapter progression. It uses familiar criteria, parent/child trees, hidden discoveries, task/goal/challenge frames, and localized descriptions. Completion grants vanilla XP points only: no items, money, ranks, skill points, custom levels, or other rewards. Progress is tracked per player UUID and XP is granted once. See [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md).
+The vanilla-style Minecraft advancement tree is completely redesigned for Ultimate SMP and is separate from community Goals and chapter progression. It uses familiar criteria, parent/child trees, hidden discoveries, task/goal/challenge frames, and localized descriptions. Completion grants vanilla XP points only: no items, money, ranks, skill points, custom levels, or other rewards. Progress is tracked per player UUID. XP delivery must be crash-safe and idempotent, not merely protected against duplicate events. The default vanilla replacement uses the managed datapack strategy in [ADR 0005](decisions/0005-datapack-based-advancement-replacement.md), subject to target-version and real-client verification. See [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md).
 
 ## World borders
 

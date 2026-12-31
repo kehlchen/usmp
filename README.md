@@ -1,175 +1,107 @@
-# Ultimate SMP – Claude Code Development Workspace
+# Ultimate SMP – Development Workspace
 
-Dieses Paket ist ein vorbereiteter Entwicklungs-Workspace für **Ultimate SMP**. Es enthält keine fertige SMP-Implementierung, sondern das komplette Arbeitsumfeld, mit dem Claude Code das Plugin systematisch entwickeln kann:
+Dieses Repository enthält den Entwicklungs-Workspace für **Ultimate SMP**. Es ist ein Projektstartpunkt mit Spezifikationen, Entwicklungswerkzeugen und einem minimalen Paper-Plugin-Grundgerüst – noch kein fertiges SMP-Plugin.
 
-- Projektregeln und technische Spezifikation
-- 30+ einzelne, direkt nutzbare Implementierungs-Prompts
-- Claude Code Skills, Subagents und Rules
-- Paper-Dokumentations-MCP-Server für lokale PaperMC-Dokumentation und Javadocs
-- Managed External Dependencies: Modrinth-Integration für freigegebene Paper-Plugins und Datapacks (inkl. Terralith)
-- Setup-Scripts für Linux/macOS und Windows PowerShell
-- Gradle-/Java-Projektgerüst
-- Git-Hooks, Testskelett und GitHub Actions
-- Roadmap, Architektur-, Security- und Teststrategie
+Die Dateien liegen direkt im Git-Repository. Es gibt keinen Workspace-Import und kein ZIP-Bootstrap-Verfahren.
 
-> **Wichtig:** Das ZIP enthält eine Entwicklungsumgebung und einen Projekt-Startpunkt. Die Plugin-Features selbst werden danach mit den Prompts implementiert. Claude soll nicht versuchen, alle Module in einem einzigen Durchlauf zu erstellen.
+## Inhalt
 
-## Technische Defaults
+- Paper-Plugin-Grundgerüst mit Gradle Kotlin DSL
+- Produkt-, Architektur-, Sicherheits- und Test-Spezifikationen
+- Feature-Checklist mit stabilen IDs und prüfbaren Akzeptanzkriterien
+- 31 Implementierungs-Prompts und kleine agentenfreundliche Aufgaben in `docs/AGENT_TASKS.md`
+- Claude Code Agents, Skills und Rules
+- Lokaler Paper Docs MCP-Server
+- Veröffentlichungsunterlagen für Modrinth und CurseForge
+- Git-Hook und GitHub Actions Build-/Test-CI
 
-| Einstellung | Default |
+## Technische Zielkonfiguration
+
+| Einstellung | Wert |
 |---|---|
-| Plattform | Paper API |
+| Minecraft-Zielversion | `26.4.1` |
 | Paper API Dependency | `26.4.1.build.+` |
-| Java | 25 |
+| Java Toolchain | `25` |
 | Build | Gradle Kotlin DSL |
 | Package | `dev.kehlchen.ultimatesmp` |
 | Group | `dev.kehlchen` |
-| Artifact | `UltimateSMP` |
-| Datenbank | SQLite standardmäßig, MySQL/MariaDB optional |
-| Tests | JUnit 5; echte Paper-Integrationstests zusätzlich |
+| Datenbankziel | SQLite standardmäßig, MySQL/MariaDB optional |
 
-Die Paper-Version ist absichtlich zentral in `gradle.properties` konfiguriert. Die offiziellen Paper-Projektsetup-Unterlagen zeigen derzeit `26.4.1.build.+` und Java 25 als Beispiel. Falls du stattdessen eine andere Minecraft-/Paper-Version targeten willst, ändere `paperApiVersion` und prüfe die passende Java-Version anhand der offiziellen Dokumentation.
+Die Minecraft-Zielversion und die Paper-API-Abhängigkeit sind getrennte Angaben. Die Dependency-Koordinate beweist nicht, dass eine bestimmte Minecraft-Version unterstützt wird. Release-Kompatibilität wird erst nach Tests auf einem passenden Paper-Server eingetragen.
 
-## Managed external dependencies (Modrinth)
+## Voraussetzungen
 
-Der Workspace enthält jetzt eine Spezifikation, einen Claude Skill und einen Implementierungs-Prompt für ein sicheres Dependency-Management direkt im späteren Ultimate-SMP-Plugin. Ziel ist, dass Server-Admins unterstützte Inhalte wie Terralith aus Modrinth suchen, prüfen und freigegeben installieren können.
+- Git
+- JDK 25
+- Python 3.10+ für den lokalen Paper Docs MCP-Server
+- Claude Code optional; die Prompts und Dokumentation können auch mit anderen Coding-Agenten verwendet werden
+- Internetzugang für Paper-Dokumentation und Build-Abhängigkeiten
 
-Wichtig: Terralith ist auf Paper ein **Datapack**, kein Paper-Plugin. Es muss als Datapack-Artefakt für die exakte Minecraft-Version installiert werden. Terralith warnt davor, es aus einer bereits generierten Welt zu entfernen; die Einrichtung sollte daher vor der Welterstellung erfolgen. Normale Paper-Plugin-JARs werden nur in einen Pending-Ordner gestaged und erst nach einem Serverneustart aktiv – niemals per Hot-Load.
+## Setup
 
-Details: `docs/integrations/MANAGED_DEPENDENCIES.md` und der Prompt `prompts/31_MANAGED_EXTERNAL_DEPENDENCIES.md`.
-
-## 1. Voraussetzungen
-
-Installiere manuell:
-
-1. **JDK 25** (nicht nur eine JRE).
-2. **Git**.
-3. **Python 3.10+** (für den lokalen Paper Docs MCP-Server).
-4. **Claude Code**.
-5. Eine Internetverbindung für Paper-Dokumentation, Javadocs und Gradle-Abhängigkeiten.
-
-Optional: GitHub CLI (`gh`) für komfortablere Repository- und PR-Verwaltung.
-
-Offizielle Links:
-
-- Paper Project Setup: https://docs.papermc.io/paper/dev/project-setup/
-- Paper Javadocs: https://jd.papermc.io/paper/
-- Paper API Maven Repository: https://repo.papermc.io/repository/maven-public/
-- Claude Code: https://code.claude.com/docs/
-- Claude Code Skills: https://code.claude.com/docs/en/skills
-- Claude Code MCP: https://code.claude.com/docs/en/mcp
-- Claude Code Hooks: https://code.claude.com/docs/en/hooks
-
-## 2. Setup ausführen
-
-### Linux / macOS
+Klone das bestehende Repository:
 
 ```bash
-unzip UltimateSMP-Claude-Workspace.zip
-cd UltimateSMP-Claude-Workspace
-chmod +x setup.sh scripts/*.sh .githooks/pre-commit
+git clone https://github.com/kehlchen/usmp.git
+cd usmp
 ./setup.sh
 ```
 
-Das Setup-Script:
-
-- prüft vorhandene Tools und Java-Version
-- erstellt eine lokale Python-venv für den Paper-Docs-MCP-Server
-- lädt das offizielle PaperMC-Dokumentations-Repository nach `docs/reference/papermc-docs/`
-- lädt die Paper API Javadocs über die offizielle Paper Maven-Registry mit Gradle herunter
-- extrahiert die Javadocs nach `docs/reference/paper-javadocs/`
-- erzeugt bei Bedarf den Gradle Wrapper
-- richtet den lokalen Git-Pre-Commit-Hook ein, wenn das Verzeichnis bereits ein Git-Repository ist
-- schreibt einen Setup-Bericht
-
-### Windows PowerShell
+Unter Windows PowerShell:
 
 ```powershell
-Expand-Archive .\UltimateSMP-Claude-Workspace.zip
-cd .\UltimateSMP-Claude-Workspace
+git clone https://github.com/kehlchen/usmp.git
+Set-Location .\usmp
 .\setup.ps1
-```
-
-Für Windows wird `.mcp.windows.json` bereitgestellt. Nach dem Setup kopiere sie als `.mcp.json`:
-
-```powershell
 Copy-Item .mcp.windows.json .mcp.json -Force
 ```
 
-## 3. Was du selbst erledigen musst
+Das Setup richtet die lokale Python-Umgebung für Paper Docs MCP ein, lädt die offizielle Paper-Dokumentation und versucht mit JDK 25 die passenden Javadocs sowie den Gradle Wrapper einzurichten. Wenn JDK 25 fehlt oder nicht aktiv ist, werden Gradle-Aufgaben übersprungen; installiere/aktiviere JDK 25 und führe das Setup erneut aus.
 
-Diese Dinge können nicht sicher automatisch für dich eingerichtet werden:
-
-- JDK 25 installieren und in IntelliJ/IDEA als Project SDK auswählen.
-- Claude Code installieren und dich anmelden.
-- Bei Bedarf ein GitHub-Repository erstellen.
-- GitHub-Remote konfigurieren und initialen Push selbst ausführen.
-- In GitHub Branch Protection / Rulesets für `main` aktivieren.
-- Entscheiden, ob das Ziel wirklich Paper `26.4.1` ist oder eine andere Version.
-- Später einen echten Testserver bzw. CI-Server für Paper-Integrationstests bereitstellen.
-- Optional MySQL/MariaDB und einen Webserver für das Dashboard bereitstellen.
-
-Details: `docs/SETUP_MANUAL_STEPS.md`.
-
-## 4. Claude Code starten
-
-Nach erfolgreichem Setup:
+Danach:
 
 ```bash
-claude
+./gradlew clean check
 ```
 
-Beim ersten Start den MCP-Server in Claude Code freigeben, falls Claude danach fragt. Mit `/mcp` prüfen, ob `paper-docs` verbunden ist. Danach die Master-Bootstrap-Anweisung ausführen:
+Wenn lokal kein Gradle Wrapper erzeugt werden konnte, installiere JDK 25 und führe das Setup erneut aus. GitHub Actions verwendet Gradle 9.2.1 direkt.
 
-`prompts/00_MASTER_BOOTSTRAP.md`
+## Entwicklungsworkflow
 
-Nicht alle weiteren Prompts direkt hintereinander ausführen. Erst Architektur und Core stabilisieren, dann abhängige Features einzeln implementieren.
+1. Lies `AGENTS.md` und `CLAUDE.md`.
+2. Prüfe `docs/IMPLEMENTATION_STATUS.md` und die passenden IDs in `docs/FEATURE_CHECKLIST.md`.
+3. Wähle genau eine begrenzte Aufgabe aus `docs/AGENT_TASKS.md` oder einen einzelnen Prompt aus `prompts/`.
+4. Prüfe Abhängigkeiten, bestehenden Code und Paper-API-Verhalten, bevor du implementierst.
+5. Ergänze fokussierte Tests und Dokumentation.
+6. Führe `./gradlew clean check` aus, sofern der lokale Wrapper verfügbar ist.
+7. Öffne einen Pull Request. Nicht direkt auf `main` arbeiten und nicht selbst mergen.
 
-## 5. Empfohlene Reihenfolge
+ChatGPT, DeepSeek, Kimi, Copilot und Claude können unterschiedliche Aufgaben übernehmen. Die Aufgabenliste enthält Umfang, Abhängigkeiten und Akzeptanzkriterien. Ein Agent darf keine nicht vorhandene Architektur oder Funktion voraussetzen.
 
-1. `00_MASTER_BOOTSTRAP.md`
-2. `01_REPOSITORY_AUDIT.md`
-3. `02_ARCHITECTURE_AND_ADRS.md`
-4. `03_CORE_MODULE_MANAGER.md`
-5. `04_DATABASE_AND_MIGRATIONS.md`
-6. `05_SETUP_WIZARD.md`
-7. `06_GOAL_ENGINE.md`
-8. `07_CHAPTERS_AND_GOAL_TREE.md`
-9. `08_UNLOCKS_AND_WORLD_BORDER.md`
-10. `09_CONTRIBUTIONS_AND_ACHIEVEMENTS.md`
-11. `10_SECRET_AND_RECURRING_GOALS.md`
-12. Danach die Feature-Prompts abhängig von den festgelegten APIs.
+## Produktgrenzen
 
-Die komplette Reihenfolge steht in `docs/ROADMAP.md`.
+Ultimate SMP hat zwei getrennte Progressionssysteme:
 
-## 6. Wichtige Arbeitsregeln
+- **Community Goals** sind gemeinsame Serverprojekte. Sie steuern Kapitel, Beitragszuordnung, Progress Tree und konfigurierte Worldborder-Erweiterungen.
+- **Minecraft Advancements** sind persönliche, vanilla-artige Fortschritte. Sie vergeben ausschließlich normale Minecraft-XP-Punkte und bilden kein eigenes Levelsystem.
 
-- Claude muss zuerst die Repository-Regeln lesen.
-- Eine Aufgabe = ein begrenzter Implementierungsumfang.
-- Vor Änderungen bestehende Architektur und Tests untersuchen.
-- Paper-API-Symbole mit dem lokalen Paper Docs MCP oder offiziellen Javadocs verifizieren.
-- Keine erfundenen API-Methoden, keine ungeprüften NMS-/Reflection-Hacks.
-- Nach jeder abgeschlossenen Implementation Tests ausführen.
-- Tests müssen echte Assertions enthalten.
-- Vor jedem Commit muss der lokale Pre-Commit-Hook erfolgreich sein.
-- Commits klein und nach Conventional Commits strukturieren.
-- **Nicht automatisch pushen.** Pushes und Releases benötigen deine ausdrückliche Freigabe.
-- Keine TODO-/Stub-Implementierung als fertig melden.
+Terralith ist eine optionale Datapack-Integration. Es wird niemals automatisch heruntergeladen oder installiert. Jede Installation erfordert eine ausdrückliche Admin-Auswahl und Bestätigung.
 
-## 7. Was nicht automatisch installiert wird
+## Status
 
-Das Setup-Script installiert keine globale Java- oder Claude-Code-Installation, erstellt keine GitHub-Repositories und legt keine GitHub-Tokens an. Es fordert auch keine API-Schlüssel an. Das ist absichtlich so.
+Die Gameplay-Implementierung hat noch nicht begonnen. Der Plugin-Einstiegspunkt ist derzeit nur ein Bootstrap. Die Feature-Checklist ist eine Spezifikation, kein Nachweis implementierter Funktionen. Der Publishing-Gate bleibt geschlossen.
 
-## 8. Lizenzhinweis zu heruntergeladenen Referenzen
+- [Feature Checklist](docs/FEATURE_CHECKLIST.md)
+- [Agent Task Board](docs/AGENT_TASKS.md)
+- [Implementation Status](docs/IMPLEMENTATION_STATUS.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Repository Review Log](docs/audits/REPOSITORY_REVIEW_LOG_2026-12-31.md)
+- [Publishing Guide](publishing/README.md)
 
-Die PaperMC-Dokumentation wird beim Setup aus dem offiziellen `PaperMC/docs`-Repository geladen. Deren Dokumentationsinhalte stehen unter CC-BY-SA-4.0; das Repo enthält außerdem Code unter BSD-2-Clause. Die Inhalte werden nicht in dieses ZIP kopiert, sondern erst lokal beim Setup geklont. Beachte die jeweiligen Lizenzhinweise bei Weitergabe.
+## Paper references
 
-## Publishing to Modrinth and CurseForge
+Paper documentation is downloaded locally into ignored directories during setup. It is not copied into project-owned documentation. Respect the source repository's license and attribution requirements when referencing it.
 
-The project includes a publishing pack with platform descriptions, release metadata, asset requirements, and instructions for automated releases. See publishing/README.md.
+## Publishing
 
-**Current status:** the plugin is still a development scaffold. The publishing gate is disabled until gameplay features are implemented and tested on a real Paper server. Do not distribute the current SNAPSHOT build as a functional plugin.
-
-## Feature-by-feature checklist
-
-The complete implementation specification and acceptance checklist is maintained in [docs/FEATURE_CHECKLIST.md](docs/FEATURE_CHECKLIST.md). It describes each planned feature individually and defines testable acceptance criteria. The checklist is a specification, not proof that the features are already implemented.
+See [publishing/README.md](publishing/README.md). The current `0.1.0-SNAPSHOT` scaffold must not be uploaded as a usable plugin.
