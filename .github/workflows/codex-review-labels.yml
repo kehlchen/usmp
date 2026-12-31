@@ -1,0 +1,147 @@
+name: Codex review labels
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: codex-review-labels-${{ github.event.issue.number || github.event.pull_request.number || github.event.review.pull_request_url }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    if: >-
+      github.event_name != 'issue_comment' ||
+      github.event.issue.pull_request != null
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine Codex review state and update labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const issue_number =
+              context.payload.pull_request?.number ??
+              context.payload.issue?.number ??
+              context.payload.review?.pull_request_url?.match(/\\/pulls\\/(\\d+)$/)?.[1];
+
+            if (!issue_number) {
+              core.info('No pull request number found; nothing to do.');
+              return;
+            }
+
+            // Codex uses a stable summary comment whose JSON state is updated
+            // while a review runs and when it completes.
+            const { data: comments } = await github.rest.issues.listComments({
+              owner, repo, issue_number, per_page: 100
+            });
+
+            const codexComments = comments
+              .filter(comment =>
+                comment.user?.login === 'chatgpt-codex-connector[bot]' &&
+                comment.body
+              )
+              .sort((a, b) =>
+                new Date(b.updated_at || b.created_at) -
+                new Date(a.updated_at || a.created_at)
+              );
+
+            let label = 'codex-wating';
+            let reason = 'No completed Codex summary found yet.';
+
+            const summary = codexComments.find(comment =>
+              comment.body.includes('codex-pull-request-review-summary') &&
+              comment.body.includes('codex-review-state:v1')
+            );
+
+            if (summary) {
+              const match = summary.body.match(/codex-review-state:v1\\s+(\\{[^\\n]+\\})/);
+              if (match) {
+                try {
+                  const state = JSON.parse(match[1]);
+                  const review = state.code_review;
+                  const security = state.security_review;
+
+                  const reviews = [review, security].filter(item => item?.status);
+                  const hasRunningReview = reviews.some(item =>
+                    item.status !== 'completed'
+                  );
+                  const hasUnresolvedFindings = reviews.some(item =>
+                    item.has_unresolved_findings === true
+                  );
+                  const allCompleted = reviews.length > 0 &&
+                    reviews.every(item => item.status === 'completed');
+
+                  if (hasUnresolvedFindings) {
+                    label = 'codex-comment';
+                    reason = 'Codex reported unresolved findings.';
+                  } else if (allCompleted && !hasRunningReview) {
+                    label = 'codex-approved';
+                    reason = 'All reported Codex reviews completed without unresolved findings.';
+                  } else {
+                    reason = 'Codex review is still running or has not completed.';
+                  }
+                } catch (error) {
+                  core.warning(`Could not parse Codex review state: ${error.message}`);
+                }
+              }
+            } else {
+              // Fallback for Codex review receipts when no summary exists.
+              const receipt = codexComments.find(comment =>
+                comment.body.includes('codex-review-receipt:v1')
+              );
+              if (receipt) {
+                if (/didn't find any major issues/i.test(receipt.body)) {
+                  label = 'codex-approved';
+                  reason = 'Codex reported no major issues.';
+                } else if (/codex-review-turn:[^\\n]+:findings/i.test(receipt.body)) {
+                  label = 'codex-comment';
+                  reason = 'Codex submitted review findings.';
+                }
+              }
+            }
+
+            const labels = [
+              { name: 'codex-approved', color: '0E8A16', description: 'Codex review completed without unresolved findings' },
+              { name: 'codex-wating', color: 'FBCA04', description: 'Waiting for Codex review to complete' },
+              { name: 'codex-comment', color: 'D93F0B', description: 'Codex reported review findings that need attention' }
+            ];
+
+            for (const item of labels) {
+              try {
+                await github.rest.issues.createLabel({
+                  owner, repo, name: item.name,
+                  color: item.color, description: item.description
+                });
+              } catch (error) {
+                if (error.status !== 422) throw error; // 422 means it already exists.
+              }
+            }
+
+            for (const item of labels) {
+              if (item.name !== label) {
+                try {
+                  await github.rest.issues.removeLabel({
+                    owner, repo, issue_number, name: item.name
+                  });
+                } catch (error) {
+                  if (error.status !== 404) throw error;
+                }
+              }
+            }
+
+            await github.rest.issues.addLabels({
+              owner, repo, issue_number, labels: [label]
+            });
+
+            core.info(`Applied ${label} to PR #${issue_number}. ${reason}`);
