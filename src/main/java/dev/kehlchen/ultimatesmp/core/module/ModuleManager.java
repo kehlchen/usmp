@@ -395,6 +395,7 @@ public final class ModuleManager {
         ScopedModuleContext context = new ScopedModuleContext(
                 managed.descriptor, managed.loadCleanups, LifecyclePhase.LOAD);
         boolean succeeded = false;
+        lifecycleCallbackActive = true;
         try {
             invokeLifecycleCallback(context, () -> managed.module.onLoad(context));
             succeeded = true;
@@ -407,9 +408,13 @@ public final class ModuleManager {
             managed.markFailed(message, clock.instant());
             throw ex;
         } finally {
-            if (!succeeded) {
-                closeCleanups(id, managed.loadCleanups);
-                removeOwnedRegistrations(id);
+            try {
+                if (!succeeded) {
+                    closeCleanups(id, managed.loadCleanups);
+                    removeOwnedRegistrations(id);
+                }
+            } finally {
+                lifecycleCallbackActive = false;
             }
         }
     }
@@ -419,6 +424,7 @@ public final class ModuleManager {
         ScopedModuleContext context = new ScopedModuleContext(
                 managed.descriptor, managed.enableCleanups, LifecyclePhase.ENABLE);
         boolean succeeded = false;
+        lifecycleCallbackActive = true;
         try {
             invokeLifecycleCallback(context, () -> managed.module.onEnable(context));
             succeeded = true;
@@ -430,9 +436,13 @@ public final class ModuleManager {
             managed.markFailed(message, clock.instant());
             throw ex;
         } finally {
-            if (!succeeded) {
-                closeCleanups(id, managed.enableCleanups);
-                removeOwnedRegistrations(id);
+            try {
+                if (!succeeded) {
+                    closeCleanups(id, managed.enableCleanups);
+                    removeOwnedRegistrations(id);
+                }
+            } finally {
+                lifecycleCallbackActive = false;
             }
         }
     }
@@ -442,16 +452,21 @@ public final class ModuleManager {
         ScopedModuleContext context = new ScopedModuleContext(
                 managed.descriptor, null, LifecyclePhase.DISABLE);
         Exception failure = null;
+        lifecycleCallbackActive = true;
         try {
-            invokeLifecycleCallback(context, () -> managed.module.onDisable(context));
-        } catch (Exception ex) {
-            failure = ex;
-            logger.log(Level.SEVERE, formatError("Error in onDisable for module '" + id + "'", ex), ex);
+            try {
+                invokeLifecycleCallback(context, () -> managed.module.onDisable(context));
+            } catch (Exception ex) {
+                failure = ex;
+                logger.log(Level.SEVERE, formatError("Error in onDisable for module '" + id + "'", ex), ex);
+            } finally {
+                Exception cleanupFailure = closeCleanups(id, managed.enableCleanups);
+                failure = combineFailures(failure, cleanupFailure);
+                Exception registrationFailure = removeOwnedRegistrations(id);
+                failure = combineFailures(failure, registrationFailure);
+            }
         } finally {
-            Exception cleanupFailure = closeCleanups(id, managed.enableCleanups);
-            failure = combineFailures(failure, cleanupFailure);
-            Exception registrationFailure = removeOwnedRegistrations(id);
-            failure = combineFailures(failure, registrationFailure);
+            lifecycleCallbackActive = false;
         }
 
         if (failure != null) {
@@ -468,23 +483,28 @@ public final class ModuleManager {
         ScopedModuleContext context = new ScopedModuleContext(
                 managed.descriptor, null, LifecyclePhase.UNLOAD);
         Exception failure = null;
-        if (managed.loaded) {
-            try {
-                invokeLifecycleCallback(context, () -> managed.module.onUnload(context));
-            } catch (Exception ex) {
-                failure = ex;
-                logger.log(Level.SEVERE, formatError("Error in onUnload for module '" + id + "'", ex), ex);
+        lifecycleCallbackActive = true;
+        try {
+            if (managed.loaded) {
+                try {
+                    invokeLifecycleCallback(context, () -> managed.module.onUnload(context));
+                } catch (Exception ex) {
+                    failure = ex;
+                    logger.log(Level.SEVERE, formatError("Error in onUnload for module '" + id + "'", ex), ex);
+                }
+            } else {
+                context.deactivate();
             }
-        } else {
-            context.deactivate();
-        }
 
-        Exception enableCleanupFailure = closeCleanups(id, managed.enableCleanups);
-        failure = combineFailures(failure, enableCleanupFailure);
-        Exception loadCleanupFailure = closeCleanups(id, managed.loadCleanups);
-        failure = combineFailures(failure, loadCleanupFailure);
-        Exception registrationFailure = removeOwnedRegistrations(id);
-        failure = combineFailures(failure, registrationFailure);
+            Exception enableCleanupFailure = closeCleanups(id, managed.enableCleanups);
+            failure = combineFailures(failure, enableCleanupFailure);
+            Exception loadCleanupFailure = closeCleanups(id, managed.loadCleanups);
+            failure = combineFailures(failure, loadCleanupFailure);
+            Exception registrationFailure = removeOwnedRegistrations(id);
+            failure = combineFailures(failure, registrationFailure);
+        } finally {
+            lifecycleCallbackActive = false;
+        }
 
         managed.loaded = false;
         String errorText = failure != null ? formatError("Unload failed for module '" + id + "'", failure) : null;
@@ -763,14 +783,12 @@ public final class ModuleManager {
      */
     private void invokeLifecycleCallback(ScopedModuleContext context, LifecycleInvocation invocation)
             throws Exception {
-        lifecycleCallbackActive = true;
         lock.unlock();
         try {
             invocation.invoke();
         } finally {
             context.deactivate();
             lock.lock();
-            lifecycleCallbackActive = false;
         }
     }
 
