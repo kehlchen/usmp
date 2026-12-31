@@ -29,7 +29,9 @@ Update this file after every completed Claude Code implementation task. Use [FEA
 - [ ] PvP/world rules/NoAdmin
 - [ ] Essentials/QOL
 - [ ] Statistics/economy/trade
-- [ ] Web dashboard
+- [ ] In-plugin web dashboard (WEB-01/WEB-02 APIs, authentication, runtime hosting, and real server data are not implemented).
+
+- Repository Pages dashboard (2026-12-31, PR #18, `feature/live-project-dashboard`): implemented a separate static project-status dashboard at `dashboard/`, deployed through GitHub Pages by `.github/workflows/deploy-dashboard.yml` after changes reach `main`. It reads public GitHub repository metadata and the feature checklist, refreshes periodically, and requires GitHub Pages to use the GitHub Actions source. This is a repository-development dashboard only; it is not the in-plugin community dashboard and does not implement WEB-01, WEB-02, or WEB-03 API/authentication/runtime acceptance.
 
 - Web Dashboard frontend preview (2026-12-31, `feature/web-dashboard-frontend`): added a static, dependency-free public/admin dashboard under `src/main/resources/web-dashboard/` with isolated mock data and local-only navigation, filters, search and preview dialogs. This is presentation work only. WEB-01 (public API), WEB-02 (authenticated administration API), runtime hosting, authentication/authorization, real data integration and WEB-03 end-to-end acceptance remain unimplemented; do not mark the dashboard feature complete.
 

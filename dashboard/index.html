@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="Live development status for the Ultimate SMP Minecraft plugin.">
+  <title>Ultimate SMP · Project Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="https://github.com/kehlchen/usmp" target="_blank" rel="noreferrer">
+      <span class="brand-mark">U</span><span>ULTIMATE SMP<small>DEVELOPMENT WORKSPACE</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="live-indicator"><i></i> LIVE REPOSITORY DATA</span>
+      <button id="refresh" class="icon-button" aria-label="Refresh dashboard" title="Refresh">↻</button>
+      <a class="github-link" href="https://github.com/kehlchen/usmp" target="_blank" rel="noreferrer">View repository ↗</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow"><span class="eyebrow-line"></span> PROJECT OVERVIEW <span id="updated-at" class="muted">SYNCING…</span></div>
+      <div class="hero-row">
+        <div><h1>Building something<br><span>worth playing.</span></h1><p class="hero-copy">A transparent, live look at the engineering progress behind Ultimate SMP.</p></div>
+        <div class="version-panel"><span class="panel-label">CURRENT VERSION</span><strong id="version">0.1.0-SNAPSHOT</strong><span id="default-branch" class="mono muted">main</span></div>
+      </div>
+      <div id="error-banner" class="error-banner" hidden></div>
+    </section>
+    <section class="metric-grid" aria-label="Repository metrics">
+      <article class="metric-card"><span class="metric-label">COMMITS</span><strong id="commits" class="metric-value">—</strong><span class="metric-foot">on main branch</span><span class="metric-icon">⌘</span></article>
+      <article class="metric-card"><span class="metric-label">OPEN PULL REQUESTS</span><strong id="prs" class="metric-value">—</strong><span class="metric-foot">awaiting review / merge</span><span class="metric-icon">⑂</span></article>
+      <article class="metric-card"><span class="metric-label">OPEN ISSUES</span><strong id="issues" class="metric-value">—</strong><span class="metric-foot">tracked work items</span><span class="metric-icon">◎</span></article>
+      <article class="metric-card"><span class="metric-label">CONTRIBUTORS</span><strong id="contributors" class="metric-value">—</strong><span class="metric-foot">visible contributors</span><span class="metric-icon">◉</span></article>
+    </section>
+    <section class="content-grid">
+      <article class="surface progress-surface">
+        <div class="section-heading"><div><span class="eyebrow">01 / IMPLEMENTATION</span><h2>Feature progress</h2></div><a href="https://github.com/kehlchen/usmp/blob/main/docs/FEATURE_CHECKLIST.md" target="_blank" rel="noreferrer">Full checklist ↗</a></div>
+        <div class="progress-overview"><div><strong id="feature-percent">—%</strong><span>verified criteria complete</span></div><div class="progress-track"><span id="feature-bar"></span></div></div>
+        <div class="legend"><span><i class="dot done"></i> Complete</span><span><i class="dot partial"></i> Partial</span><span><i class="dot todo"></i> Remaining</span></div>
+        <div id="feature-stats" class="feature-stats"><div class="skeleton"></div></div>
+        <p id="feature-note" class="fine-print">Progress is calculated from checked acceptance criteria in the repository checklist. Partial items are not counted as complete.</p>
+      </article>
+      <article class="surface build-surface">
+        <div class="section-heading"><div><span class="eyebrow">02 / QUALITY GATE</span><h2>Latest CI run</h2></div><a href="https://github.com/kehlchen/usmp/actions" target="_blank" rel="noreferrer">All workflows ↗</a></div>
+        <div class="build-status"><span id="ci-icon" class="ci-icon">◌</span><div><strong id="ci-status">Loading checks</strong><span id="ci-branch" class="mono muted">—</span></div></div>
+        <div class="detail-list"><div><span>Workflow</span><strong id="ci-name">—</strong></div><div><span>Triggered</span><strong id="ci-time">—</strong></div><div><span>Duration</span><strong id="ci-duration">—</strong></div></div>
+        <a id="ci-link" class="text-link" href="https://github.com/kehlchen/usmp/actions" target="_blank" rel="noreferrer">Inspect workflow run ↗</a>
+      </article>
+    </section>
+    <section class="content-grid lower-grid">
+      <article class="surface activity-surface">
+        <div class="section-heading"><div><span class="eyebrow">03 / DEVELOPMENT</span><h2>Recent commits</h2></div><a href="https://github.com/kehlchen/usmp/commits/main" target="_blank" rel="noreferrer">Commit history ↗</a></div>
+        <div id="commits-list" class="activity-list"><div class="skeleton"></div><div class="skeleton"></div></div>
+      </article>
+      <article class="surface">
+        <div class="section-heading"><div><span class="eyebrow">04 / COLLABORATION</span><h2>Pull requests</h2></div><a href="https://github.com/kehlchen/usmp/pulls" target="_blank" rel="noreferrer">All pull requests ↗</a></div>
+        <div id="prs-list" class="compact-list"><div class="skeleton"></div></div>
+        <div class="subheading">OPEN ISSUES</div><div id="issues-list" class="compact-list"><div class="skeleton"></div></div>
+      </article>
+    </section>
+    <section class="content-grid lower-grid">
+      <article class="surface">
+        <div class="section-heading"><div><span class="eyebrow">05 / CODEBASE</span><h2>Repository snapshot</h2></div><span class="status-tag">PUBLIC DATA</span></div>
+        <div class="detail-list repo-details"><div><span>Default branch</span><strong id="branch-name">main</strong></div><div><span>Latest release</span><strong id="release-name">No release yet</strong></div><div><span>Open branches</span><strong id="branch-count">—</strong></div><div><span>Primary language</span><strong id="language">Java</strong></div><div><span>License</span><strong id="license">—</strong></div></div>
+      </article>
+      <article class="surface">
+        <div class="section-heading"><div><span class="eyebrow">06 / PROJECT NOTES</span><h2>What this means</h2></div></div>
+        <p class="note-copy">Ultimate SMP is currently an early development workspace. The checklist distinguishes verified implementation from planned work; a checked item is not a claim that the full plugin is release-ready.</p>
+        <div class="note-links"><a href="https://github.com/kehlchen/usmp/blob/main/docs/IMPLEMENTATION_STATUS.md">Implementation status ↗</a><a href="https://github.com/kehlchen/usmp/blob/main/docs/ROADMAP.md">Roadmap ↗</a><a href="https://github.com/kehlchen/usmp/blob/main/README.md">Project README ↗</a></div>
+      </article>
+    </section>
+    <footer><span>ULTIMATE SMP <span class="muted">/ PROJECT TELEMETRY</span></span><span>Data provided by the GitHub REST API · <span id="footer-time">—</span></span></footer>
+  </main>
+</body>
+</html>
