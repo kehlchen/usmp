@@ -17,11 +17,13 @@ The checklist percentage counts only verified `[x]` criteria. Partial items are 
 
 `.github/workflows/deploy-dashboard.yml` deploys the site after changes to the dashboard or feature checklist are pushed to `main`. It can also be started manually with **Actions → Deploy project dashboard → Run workflow**.
 
-One-time repository setup:
+One-time repository setup (required before the first deployment):
 
-1. Open **Settings → Pages**.
+1. Open [Repository Pages settings](https://github.com/kehlchen/usmp/settings/pages).
 2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
 3. Save the setting.
+
+The first deployment fails with `Get Pages site failed` / HTTP `404 Not Found` if no Pages site has been created yet. This is a repository setting, not a dashboard build error. The workflow intentionally does not try to create the Pages site automatically: `actions/configure-pages` requires a separate administrator-authorized token (not the default `GITHUB_TOKEN`) for its `enablement: true` option. Enabling Pages once in Settings is the safer setup; after that, the existing workflow can deploy with its normal least-privilege permissions.
 
 After the first successful workflow run, the dashboard is available at:
 
