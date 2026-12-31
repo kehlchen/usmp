@@ -33,4 +33,12 @@ public interface EventDispatcher {
      * @return the number of removed subscriptions
      */
     int removeAllOwnedBy(ModuleId owner);
+
+    /**
+     * Returns whether the current thread is inside a synchronous dispatch call.
+     *
+     * <p>Lifecycle transitions use this to reject same-thread teardown from inside a listener
+     * before any cleanup starts.
+     */
+    boolean isDispatching();
 }

@@ -5,6 +5,7 @@ import dev.kehlchen.ultimatesmp.api.event.DomainEvent;
 import dev.kehlchen.ultimatesmp.api.event.EventDispatcher;
 import dev.kehlchen.ultimatesmp.api.event.EventHandler;
 import dev.kehlchen.ultimatesmp.api.event.EventSubscription;
+import dev.kehlchen.ultimatesmp.api.event.ReentrantOperationException;
 import dev.kehlchen.ultimatesmp.api.module.ModuleContext;
 import dev.kehlchen.ultimatesmp.api.module.ModuleDependency;
 import dev.kehlchen.ultimatesmp.api.module.ModuleDescriptor;
@@ -744,6 +745,11 @@ public final class ModuleManager {
         if (lifecycleCallbackActive) {
             throw new ModuleLifecycleException(
                     "Reentrant lifecycle call '" + operation + "' is not permitted inside a module callback");
+        }
+        if (eventDispatcher.isDispatching()) {
+            throw new ReentrantOperationException(
+                    "Reentrant lifecycle call '" + operation
+                            + "' is not permitted during event dispatch");
         }
     }
 

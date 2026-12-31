@@ -38,8 +38,8 @@ Implemented in this slice:
 - [x] Module-owned service registration/lookup through enable-scoped `ModuleContext`, with disable/rollback/unload cleanup.
 - [x] Immutable `DomainEvent` contract and typed `EventHandler`/`EventSubscription` APIs.
 - [x] Deterministic synchronous dispatcher in global subscription order, with listener exception isolation and logged failures.
-- [x] Re-entrancy protection for dispatch, subscriptions, and service mutations during dispatch.
-- [x] Unit tests covering registration/lookup, duplicate rejection, missing services, cleanup, event ordering/removal, exception isolation, re-entrancy, and event immutability.
+- [x] Re-entrancy protection for dispatch, subscriptions, service mutations, and module lifecycle transitions during dispatch.
+- [x] Unit tests covering registration/lookup, duplicate rejection, missing services, cleanup, event ordering/removal, exception isolation, re-entrancy, lifecycle rejection during dispatch, and event immutability.
 
 Still open for full CORE-03 completion:
 - [ ] Durable state-transition integration proving events are published only after persistence commits.
@@ -50,5 +50,5 @@ Still open for full CORE-03 completion:
 
 ## Latest verification
 
-- 2026-12-31 (`feature/core-03-service-registry-events`): `gradle --no-daemon test --console=plain` on JDK 25.0.5.1 / Gradle 9.9.4 passed all 62 tests. `docs/IMPLEMENTATION_STATUS.md` updated. No Paper server integration test was performed because no compatible Paper server runtime is configured in this environment.
-- 2026-12-31 (`feature/core-foundation`): Local Gradle build/tests were initially recorded as pending in Termux; the core foundation suite was included and passed in the 62-test run above.
+- 2026-12-31 (`feature/core-03-service-registry-events`): `gradle --no-daemon test --console=plain` on JDK 25.0.5.1 / Gradle 9.9.4 passed all 63 tests, including lifecycle-transition rejection during event dispatch. `docs/IMPLEMENTATION_STATUS.md` updated. No Paper server integration test was performed because no compatible Paper server runtime is configured in this environment.
+- 2026-12-31 (`feature/core-foundation`): Local Gradle build/tests were initially recorded as pending in Termux; the core foundation suite was included and passed in the 63-test run above.

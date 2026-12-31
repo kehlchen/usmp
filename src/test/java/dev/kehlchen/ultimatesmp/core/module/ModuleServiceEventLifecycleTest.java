@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.kehlchen.ultimatesmp.api.event.DomainEvent;
+import dev.kehlchen.ultimatesmp.api.event.ReentrantOperationException;
 import dev.kehlchen.ultimatesmp.api.module.ModuleContext;
 import dev.kehlchen.ultimatesmp.api.module.ModuleDescriptor;
 import dev.kehlchen.ultimatesmp.api.module.ModuleId;
@@ -175,6 +176,70 @@ class ModuleServiceEventLifecycleTest {
         assertFalse(registry.isRegistered(GreetingService.class));
         assertEquals(0, dispatcher.dispatch(event("after")).listenerCount());
         assertEquals(1, calls.get());
+    }
+
+    @Test
+    void rejectsLifecycleTransitionsDuringEventDispatchBeforeCleanup() {
+        Logger logger = silentLogger();
+        ReentrancyGuard guard = new ReentrancyGuard();
+        DefaultServiceRegistry registry = new DefaultServiceRegistry(guard);
+        DefaultEventDispatcher dispatcher = new DefaultEventDispatcher(logger, guard);
+        ModuleManager manager = new ModuleManager(logger, FIXED_CLOCK, registry, dispatcher);
+        AtomicInteger listenAttempts = new AtomicInteger();
+        AtomicInteger disableCalls = new AtomicInteger();
+        List<Throwable> rejected = new ArrayList<>();
+
+        manager.register(new PluginModule() {
+            @Override
+            public ModuleDescriptor descriptor() {
+                return ModuleDescriptor.of(MODULE_ID.value(), "Provider", "1.0.0");
+            }
+
+            @Override
+            public void onEnable(ModuleContext context) {
+                context.registerService(GreetingService.class, new Greeting("active"));
+                context.subscribe(TestEvent.class, event -> {
+                    listenAttempts.incrementAndGet();
+                    assertTrue(dispatcher.isDispatching());
+                    try {
+                        manager.disableModule(MODULE_ID);
+                    } catch (Throwable failure) {
+                        rejected.add(failure);
+                    }
+                    try {
+                        manager.shutdownAll();
+                    } catch (Throwable failure) {
+                        rejected.add(failure);
+                    }
+                    assertTrue(registry.isRegistered(GreetingService.class));
+                });
+            }
+
+            @Override
+            public void onDisable(ModuleContext context) {
+                disableCalls.incrementAndGet();
+            }
+        });
+
+        assertTrue(manager.startAll().isSuccess());
+        assertTrue(dispatcher.dispatch(event("trigger")).isSuccessful());
+
+        assertEquals(2, rejected.size());
+        assertTrue(rejected.stream().allMatch(ReentrantOperationException.class::isInstance));
+        assertEquals(ModuleState.ENABLED, manager.getModuleState(MODULE_ID).orElseThrow());
+        assertTrue(registry.isRegistered(GreetingService.class));
+        assertEquals("active", registry.require(GreetingService.class).greeting());
+        assertEquals(0, disableCalls.get());
+        assertFalse(dispatcher.isDispatching());
+
+        assertEquals(1, dispatcher.dispatch(event("still-active")).listenerCount());
+        assertEquals(2, listenAttempts.get());
+
+        manager.disableModule(MODULE_ID);
+        assertEquals(1, disableCalls.get());
+        assertFalse(registry.isRegistered(GreetingService.class));
+        assertEquals(0, dispatcher.dispatch(event("after-disable")).listenerCount());
+        assertEquals(2, listenAttempts.get());
     }
 
     @Test

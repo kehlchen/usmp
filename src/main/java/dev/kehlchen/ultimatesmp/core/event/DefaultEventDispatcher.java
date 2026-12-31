@@ -130,6 +130,11 @@ public final class DefaultEventDispatcher implements EventDispatcher {
         }
     }
 
+    @Override
+    public boolean isDispatching() {
+        return guard.isDispatching();
+    }
+
     @SuppressWarnings("unchecked")
     private void invoke(Subscription subscription, DomainEvent event) throws Exception {
         EventHandler<DomainEvent> handler = (EventHandler<DomainEvent>) subscription.handler;
