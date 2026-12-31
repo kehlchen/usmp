@@ -3,6 +3,7 @@ package dev.kehlchen.ultimatesmp.api.module;
 import dev.kehlchen.ultimatesmp.api.event.DispatchResult;
 import dev.kehlchen.ultimatesmp.api.event.DomainEvent;
 import dev.kehlchen.ultimatesmp.api.event.EventHandler;
+import dev.kehlchen.ultimatesmp.api.event.EventPublisher;
 import dev.kehlchen.ultimatesmp.api.event.EventSubscription;
 import java.util.Optional;
 import java.util.logging.Logger;
@@ -71,7 +72,16 @@ public interface ModuleContext {
             EventHandler<? super E> handler);
 
     /**
-     * Synchronously publishes an immutable domain event to currently registered listeners.
+     * Returns a module-owned publisher that remains usable after this enable callback returns.
+     *
+     * <p>The publisher is active only while this module remains enabled. A publisher retained
+     * across disable/re-enable cycles stays inactive; the module must obtain a new publisher
+     * during each subsequent {@link PluginModule#onEnable(ModuleContext)} callback.
+     */
+    EventPublisher eventPublisher();
+
+    /**
+     * Synchronously publishes an immutable domain event during the current lifecycle callback.
      */
     <E extends DomainEvent> DispatchResult publish(E event);
 
