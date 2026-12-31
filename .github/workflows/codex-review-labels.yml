@@ -76,18 +76,18 @@ jobs:
                   const hasRunningReview = reviews.some(item =>
                     item.status !== 'completed'
                   );
-                  const hasUnresolvedFindings = reviews.some(item =>
-                    item.has_unresolved_findings === true
+                  const hasAnyFindings = reviews.some(item =>
+                    item.has_any_findings === true
                   );
                   const allCompleted = reviews.length > 0 &&
                     reviews.every(item => item.status === 'completed');
 
-                  if (hasUnresolvedFindings) {
+                  if (hasAnyFindings) {
                     label = 'codex-comment';
-                    reason = 'Codex reported unresolved findings.';
+                    reason = 'Codex reported review findings.';
                   } else if (allCompleted && !hasRunningReview) {
                     label = 'codex-approved';
-                    reason = 'All reported Codex reviews completed without unresolved findings.';
+                    reason = 'All reported Codex reviews completed without findings.';
                   } else {
                     reason = 'Codex review is still running or has not completed.';
                   }
