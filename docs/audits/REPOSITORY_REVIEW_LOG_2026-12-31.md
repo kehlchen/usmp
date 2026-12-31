@@ -28,6 +28,7 @@ This log records the repository-wide review work and every change prepared in th
 | AUD-11 | Medium | Publishing had a second PUBLISHING_ENABLED environment flag in addition to publication.enabled in project.json. | Remove the environment flag; project.json remains the only publication gate. | JSON parsed before metadata edits; template reviewed. |
 | AUD-12 | Low | .gitignore contained duplicate entries and did not consistently ignore local setup status. | Consolidate ignore rules and ignore docs/reference/SETUP_STATUS.md. | File content reviewed. |
 | AUD-13 | Low | Agent task board lacked focused tasks for datapack replacement and XP crash safety. | Add ADV-T03 and ADV-T04 with scope, dependencies, and acceptance criteria. | References checked against existing ADV IDs. |
+| AUD-14 | Low | Publishing metadata mislabeled the plugin project version as gradle_version. | Rename the field to project_version and add gradle_distribution_version=9.2.1; keep Minecraft API/game version facts explicit. | Updated JSON parsed and serialized successfully.
 
 ## Files changed
 
@@ -68,7 +69,7 @@ This log records the repository-wide review work and every change prepared in th
 
 - Repository tree inventory: 113 tracked files.
 - Feature checklist: 95 stable IDs, no duplicates before edits. Newly added criteria remain unchecked.
-- publishing/project.json parsed successfully before metadata edits; updated JSON was serialized from a parsed object.
+- publishing/project.json parsed before edits and after the metadata correction; updated JSON was serialized from a parsed object.
 - Paper API constraints verified against official Paper 26.4.1 Javadocs.
 - Local Gradle build and unit tests were not run in this review session.
 - Shell setup, PowerShell setup, and Git hooks were not executed on their target operating systems.

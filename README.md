@@ -22,7 +22,7 @@ Die Dateien liegen direkt im Git-Repository. Es gibt keinen Workspace-Import und
 | Minecraft-Zielversion | `26.4.1` |
 | Paper API Dependency | `26.4.1.build.+` |
 | Java Toolchain | `25` |
-| Build | Gradle Kotlin DSL |
+| Build | Gradle Kotlin DSL, Gradle 9.2.1 |
 | Package | `dev.kehlchen.ultimatesmp` |
 | Group | `dev.kehlchen` |
 | Datenbankziel | SQLite standardmäßig, MySQL/MariaDB optional |
