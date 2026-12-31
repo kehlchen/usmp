@@ -32,7 +32,8 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Generate repository build metadata
         run: |
-          printf '{"commitCount":%s,"commit":"%s","builtAt":"%s"}\n' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dashboard/build-stats.json
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' build.gradle.kts | head -n1)"
+          printf '{"commitCount":%s,"commit":"%s","version":"%s","builtAt":"%s"}\n' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)" "$version" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dashboard/build-stats.json
       - name: Validate dashboard assets
         run: |
           test -s dashboard/index.html
