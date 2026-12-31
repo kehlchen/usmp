@@ -1,6 +1,6 @@
 # Implementation Status
 
-Update this file after every completed Claude Code implementation task.
+Update this file after every completed Claude Code implementation task. Use [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md) as the detailed, feature-by-feature specification and acceptance record. A feature is complete only when its required behavior and tests pass.
 
 ## Current state
 
