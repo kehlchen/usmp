@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "Ultimate SMP",
+    "suggested_slug": "ultimatesmp",
+    "type": "minecraft_plugin",
+    "summary": "An open-source Paper plugin project for long-term SMP progression, shared community goals, and modular server features. Currently in development.",
+    "source_url": "https://github.com/kehlchen/usmp",
+    "license": "AGPL-3.0-only",
+    "license_name": "GNU Affero General Public License v3.0",
+    "discord_url": null,
+    "wiki_url": null
+  },
+  "publication": {
+    "enabled": false,
+    "current_state": "blocked_development_scaffold",
+    "require_non_snapshot_version": true,
+    "require_build_success": true,
+    "require_real_paper_integration_test": true,
+    "require_feature_inventory": true,
+    "require_description_claim_verification": true,
+    "require_artifact_sha512": true,
+    "require_platform_readback": true,
+    "require_user_enabled_gate": true,
+    "blocking_reasons": [
+      "Gameplay implementation has not started.",
+      "The plugin entry point currently only logs that the development scaffold has started.",
+      "The project version is 0.1.0-SNAPSHOT.",
+      "No real Paper server integration test result is recorded."
+    ],
+    "do_not_auto_enable": true
+  },
+  "repository_facts_at_metadata_creation": {
+    "gradle_version": "0.1.0-SNAPSHOT",
+    "plugin_descriptor_version": "0.1.0-SNAPSHOT",
+    "paper_api_dependency": "26.4.1.build.+",
+    "java_toolchain": 25,
+    "platform_target": "Paper",
+    "main_class": "dev.kehlchen.ultimatesmp.UltimateSMPPlugin",
+    "feature_implementation_status": "not_started"
+  },
+  "product_boundaries": {
+    "community_goals": "Shared server progression for community projects, chapters, contributor tracking, Progress Tree, and configured world-border progression.",
+    "minecraft_advancements": "Separate personal vanilla-style advancement tree. Completion awards normal vanilla XP points only.",
+    "coupling": "No implicit integration between community Goals and Minecraft advancements.",
+    "custom_player_levels": false
+  },
+  "modrinth": {
+    "project_type": "plugin",
+    "suggested_slug": "ultimatesmp",
+    "loaders": [
+      "paper"
+    ],
+    "environment": "server_only",
+    "suggested_categories": [
+      "adventure",
+      "game-mechanics",
+      "management",
+      "utility",
+      "social"
+    ],
+    "category_selection_rule": "Resolve category names from the live Modrinth category endpoint and confirm they support plugin projects.",
+    "game_versions": [],
+    "game_version_rule": "Populate only with exact Minecraft game versions tested on a matching Paper server. Never infer them from paper_api_dependency.",
+    "version": {
+      "version_number": null,
+      "version_type": "alpha",
+      "primary_file": "runtime-plugin-jar",
+      "changelog_required": true
+    },
+    "project_creation_rule": "Check the live API schema. If plugin project creation is not supported by the current API contract, create the initial plugin project through the official Modrinth website. Never mislabel the project as a modpack or resource pack."
+  },
+  "curseforge": {
+    "game": "Minecraft: Java Edition",
+    "project_class": "Bukkit Plugins",
+    "suggested_slug": "ultimatesmp",
+    "game_versions": [],
+    "game_version_rule": "Resolve the current version identifiers through the CurseForge API or Author Dashboard, and include only versions tested on a matching Paper server.",
+    "game_dependencies": [],
+    "dependency_rule": "Resolve required dependency identifiers from the current API. Do not reuse example IDs or invent dependencies.",
+    "release_type": "alpha",
+    "manual_release_on_initial_upload": true,
+    "changelog_required": true
+  },
+  "credentials": {
+    "modrinth_token_env": "MODRINTH_TOKEN",
+    "modrinth_project_id_env": "MODRINTH_PROJECT_ID",
+    "curseforge_token_env": "CURSEFORGE_API_TOKEN",
+    "curseforge_project_id_env": "CURSEFORGE_PROJECT_ID",
+    "secret_storage": "Environment variables or secure secret store only. Never commit tokens."
+  },
+  "description_files": {
+    "modrinth": "publishing/modrinth/DESCRIPTION.md",
+    "curseforge": "publishing/curseforge/DESCRIPTION.md"
+  },
+  "release_artifact": {
+    "expected_format": "JAR",
+    "role": "Paper runtime plugin",
+    "required_entries": [
+      "plugin.yml",
+      "dev/kehlchen/ultimatesmp/UltimateSMPPlugin.class"
+    ],
+    "reject_if_version_contains": [
+      "SNAPSHOT"
+    ],
+    "reject_classifier_artifacts": [
+      "sources",
+      "javadoc"
+    ],
+    "include_sha512": true
+  },
+  "asset_requirements": {
+    "project_icon": "Original square PNG, ideally 512x512.",
+    "screenshots": "Capture from an actual server running the exact release. No fabricated gameplay or UI screenshots."
+  }
+}
