@@ -1,5 +1,12 @@
 package dev.kehlchen.ultimatesmp.core.module;
 
+import dev.kehlchen.ultimatesmp.api.event.DispatchResult;
+import dev.kehlchen.ultimatesmp.api.event.DomainEvent;
+import dev.kehlchen.ultimatesmp.api.event.EventDispatcher;
+import dev.kehlchen.ultimatesmp.api.event.EventHandler;
+import dev.kehlchen.ultimatesmp.api.event.EventPublisher;
+import dev.kehlchen.ultimatesmp.api.event.EventSubscription;
+import dev.kehlchen.ultimatesmp.api.event.ReentrantOperationException;
 import dev.kehlchen.ultimatesmp.api.module.ModuleContext;
 import dev.kehlchen.ultimatesmp.api.module.ModuleDependency;
 import dev.kehlchen.ultimatesmp.api.module.ModuleDescriptor;
@@ -7,6 +14,11 @@ import dev.kehlchen.ultimatesmp.api.module.ModuleDiagnostic;
 import dev.kehlchen.ultimatesmp.api.module.ModuleId;
 import dev.kehlchen.ultimatesmp.api.module.ModuleState;
 import dev.kehlchen.ultimatesmp.api.module.PluginModule;
+import dev.kehlchen.ultimatesmp.api.service.ServiceRegistration;
+import dev.kehlchen.ultimatesmp.core.event.DefaultEventDispatcher;
+import dev.kehlchen.ultimatesmp.core.runtime.ReentrancyGuard;
+import dev.kehlchen.ultimatesmp.core.service.DefaultServiceRegistry;
+import dev.kehlchen.ultimatesmp.core.service.ModuleServiceRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,6 +33,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -32,6 +45,10 @@ import java.util.logging.Logger;
 public final class ModuleManager {
     private final Logger logger;
     private final Clock clock;
+    private final ModuleServiceRegistry serviceRegistry;
+    private final EventDispatcher eventDispatcher;
+    /** Serializes state-changing operations while allowing read-only state queries during callbacks. */
+    private final ReentrantLock lifecycleTransitionLock = new ReentrantLock();
     private final ReentrantLock lock = new ReentrantLock();
     private final Map<ModuleId, ManagedModule> modules = new LinkedHashMap<>();
     private List<ModuleId> lastStartupOrder = List.of();
@@ -42,8 +59,27 @@ public final class ModuleManager {
     }
 
     public ModuleManager(Logger logger, Clock clock) {
+        this(logger, clock, new ReentrancyGuard());
+    }
+
+    private ModuleManager(Logger logger, Clock clock, ReentrancyGuard guard) {
+        this(
+                logger,
+                clock,
+                new DefaultServiceRegistry(Objects.requireNonNull(guard, "guard must not be null")),
+                new DefaultEventDispatcher(logger, guard));
+    }
+
+    public ModuleManager(
+            Logger logger,
+            Clock clock,
+            ModuleServiceRegistry serviceRegistry,
+            EventDispatcher eventDispatcher
+    ) {
         this.logger = Objects.requireNonNull(logger, "logger must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
+        this.serviceRegistry = Objects.requireNonNull(serviceRegistry, "serviceRegistry must not be null");
+        this.eventDispatcher = Objects.requireNonNull(eventDispatcher, "eventDispatcher must not be null");
     }
 
     /**
@@ -56,6 +92,8 @@ public final class ModuleManager {
         ModuleDescriptor descriptor = Objects.requireNonNull(
                 module.descriptor(), "module.descriptor() must not be null");
 
+        ensureNotDispatching("register");
+        lifecycleTransitionLock.lock();
         lock.lock();
         try {
             ensureNotInLifecycleCallback("register");
@@ -66,6 +104,7 @@ public final class ModuleManager {
             modules.put(id, new ManagedModule(module, descriptor, modules.size(), clock.instant()));
         } finally {
             lock.unlock();
+            lifecycleTransitionLock.unlock();
         }
     }
 
@@ -94,6 +133,8 @@ public final class ModuleManager {
      * @throws ModuleDependencyException if upfront dependency validation fails
      */
     public ModuleStartupResult startAll() {
+        ensureNotDispatching("startAll");
+        lifecycleTransitionLock.lock();
         lock.lock();
         try {
             ensureNotInLifecycleCallback("startAll");
@@ -167,6 +208,7 @@ public final class ModuleManager {
             return new ModuleStartupResult(order, enabled, failed);
         } finally {
             lock.unlock();
+            lifecycleTransitionLock.unlock();
         }
     }
 
@@ -176,6 +218,8 @@ public final class ModuleManager {
      */
     public void enableModule(ModuleId id) {
         Objects.requireNonNull(id, "id must not be null");
+        ensureNotDispatching("enableModule");
+        lifecycleTransitionLock.lock();
         lock.lock();
         try {
             ensureNotInLifecycleCallback("enableModule");
@@ -209,6 +253,7 @@ public final class ModuleManager {
             }
         } finally {
             lock.unlock();
+            lifecycleTransitionLock.unlock();
         }
     }
 
@@ -220,6 +265,8 @@ public final class ModuleManager {
      */
     public void disableModule(ModuleId id) {
         Objects.requireNonNull(id, "id must not be null");
+        ensureNotDispatching("disableModule");
+        lifecycleTransitionLock.lock();
         lock.lock();
         try {
             ensureNotInLifecycleCallback("disableModule");
@@ -241,6 +288,7 @@ public final class ModuleManager {
             }
         } finally {
             lock.unlock();
+            lifecycleTransitionLock.unlock();
         }
     }
 
@@ -251,6 +299,8 @@ public final class ModuleManager {
      * {@link ModuleShutdownResult} without aborting shutdown of remaining modules.
      */
     public ModuleShutdownResult shutdownAll() {
+        ensureNotDispatching("shutdownAll");
+        lifecycleTransitionLock.lock();
         lock.lock();
         try {
             ensureNotInLifecycleCallback("shutdownAll");
@@ -286,6 +336,7 @@ public final class ModuleManager {
             return new ModuleShutdownResult(disabled, unloaded, failed);
         } finally {
             lock.unlock();
+            lifecycleTransitionLock.unlock();
         }
     }
 
@@ -343,11 +394,12 @@ public final class ModuleManager {
 
     private void loadSingle(ManagedModule managed) throws Exception {
         ModuleId id = managed.descriptor.id();
-        ScopedModuleContext context = new ScopedModuleContext(managed.descriptor, managed.loadCleanups);
+        ScopedModuleContext context = new ScopedModuleContext(
+                managed.descriptor, managed.loadCleanups, LifecyclePhase.LOAD);
         boolean succeeded = false;
         lifecycleCallbackActive = true;
         try {
-            managed.module.onLoad(context);
+            invokeLifecycleCallback(context, () -> managed.module.onLoad(context));
             succeeded = true;
             managed.loaded = true;
             managed.markTransition(ModuleState.LOADED, null, clock.instant());
@@ -358,10 +410,10 @@ public final class ModuleManager {
             managed.markFailed(message, clock.instant());
             throw ex;
         } finally {
-            context.deactivate();
             try {
                 if (!succeeded) {
                     closeCleanups(id, managed.loadCleanups);
+                    removeOwnedRegistrations(id);
                 }
             } finally {
                 lifecycleCallbackActive = false;
@@ -371,12 +423,16 @@ public final class ModuleManager {
 
     private void enableSingle(ManagedModule managed) throws Exception {
         ModuleId id = managed.descriptor.id();
-        ScopedModuleContext context = new ScopedModuleContext(managed.descriptor, managed.enableCleanups);
+        RuntimeEventPublisher runtimePublisher = new RuntimeEventPublisher(eventDispatcher, id);
+        ScopedModuleContext context = new ScopedModuleContext(
+                managed.descriptor, managed.enableCleanups, LifecyclePhase.ENABLE, runtimePublisher);
         boolean succeeded = false;
         lifecycleCallbackActive = true;
         try {
-            managed.module.onEnable(context);
+            invokeLifecycleCallback(context, () -> managed.module.onEnable(context));
             succeeded = true;
+            runtimePublisher.activate();
+            managed.runtimePublisher = runtimePublisher;
             managed.markTransition(ModuleState.ENABLED, null, clock.instant());
             logger.info("Enabled module '" + id + "' v" + managed.descriptor.version());
         } catch (Exception ex) {
@@ -385,10 +441,11 @@ public final class ModuleManager {
             managed.markFailed(message, clock.instant());
             throw ex;
         } finally {
-            context.deactivate();
             try {
                 if (!succeeded) {
+                    runtimePublisher.deactivate();
                     closeCleanups(id, managed.enableCleanups);
+                    removeOwnedRegistrations(id);
                 }
             } finally {
                 lifecycleCallbackActive = false;
@@ -398,26 +455,29 @@ public final class ModuleManager {
 
     private Exception disableSingle(ManagedModule managed) {
         ModuleId id = managed.descriptor.id();
-        ScopedModuleContext context = new ScopedModuleContext(managed.descriptor, null);
+        ScopedModuleContext context = new ScopedModuleContext(
+                managed.descriptor, null, LifecyclePhase.DISABLE);
         Exception failure = null;
+        RuntimeEventPublisher runtimePublisher = managed.runtimePublisher;
+        if (runtimePublisher != null) {
+            runtimePublisher.deactivate();
+        }
         lifecycleCallbackActive = true;
         try {
-            managed.module.onDisable(context);
-        } catch (Exception ex) {
-            failure = ex;
-            logger.log(Level.SEVERE, formatError("Error in onDisable for module '" + id + "'", ex), ex);
-        } finally {
-            context.deactivate();
             try {
-                Exception cleanupFailure = closeCleanups(id, managed.enableCleanups);
-                if (failure == null) {
-                    failure = cleanupFailure;
-                } else if (cleanupFailure != null) {
-                    failure.addSuppressed(cleanupFailure);
-                }
+                invokeLifecycleCallback(context, () -> managed.module.onDisable(context));
+            } catch (Exception ex) {
+                failure = ex;
+                logger.log(Level.SEVERE, formatError("Error in onDisable for module '" + id + "'", ex), ex);
             } finally {
-                lifecycleCallbackActive = false;
+                Exception cleanupFailure = closeCleanups(id, managed.enableCleanups);
+                failure = combineFailures(failure, cleanupFailure);
+                Exception registrationFailure = removeOwnedRegistrations(id);
+                failure = combineFailures(failure, registrationFailure);
+                managed.runtimePublisher = null;
             }
+        } finally {
+            lifecycleCallbackActive = false;
         }
 
         if (failure != null) {
@@ -431,18 +491,21 @@ public final class ModuleManager {
 
     private Exception unloadSingle(ManagedModule managed) {
         ModuleId id = managed.descriptor.id();
-        ScopedModuleContext context = new ScopedModuleContext(managed.descriptor, null);
+        ScopedModuleContext context = new ScopedModuleContext(
+                managed.descriptor, null, LifecyclePhase.UNLOAD);
         Exception failure = null;
+        if (managed.runtimePublisher != null) {
+            managed.runtimePublisher.deactivate();
+            managed.runtimePublisher = null;
+        }
         lifecycleCallbackActive = true;
         try {
             if (managed.loaded) {
                 try {
-                    managed.module.onUnload(context);
+                    invokeLifecycleCallback(context, () -> managed.module.onUnload(context));
                 } catch (Exception ex) {
                     failure = ex;
                     logger.log(Level.SEVERE, formatError("Error in onUnload for module '" + id + "'", ex), ex);
-                } finally {
-                    context.deactivate();
                 }
             } else {
                 context.deactivate();
@@ -452,6 +515,8 @@ public final class ModuleManager {
             failure = combineFailures(failure, enableCleanupFailure);
             Exception loadCleanupFailure = closeCleanups(id, managed.loadCleanups);
             failure = combineFailures(failure, loadCleanupFailure);
+            Exception registrationFailure = removeOwnedRegistrations(id);
+            failure = combineFailures(failure, registrationFailure);
         } finally {
             lifecycleCallbackActive = false;
         }
@@ -466,11 +531,14 @@ public final class ModuleManager {
     }
 
     private Exception closeCleanups(ModuleId moduleId, List<AutoCloseable> cleanups) {
-        if (cleanups.isEmpty()) {
-            return null;
+        List<AutoCloseable> snapshot;
+        synchronized (cleanups) {
+            if (cleanups.isEmpty()) {
+                return null;
+            }
+            snapshot = new ArrayList<>(cleanups);
+            cleanups.clear();
         }
-        List<AutoCloseable> snapshot = new ArrayList<>(cleanups);
-        cleanups.clear();
         Exception firstFailure = null;
         for (int i = snapshot.size() - 1; i >= 0; i--) {
             AutoCloseable resource = snapshot.get(i);
@@ -485,6 +553,29 @@ public final class ModuleManager {
             }
         }
         return firstFailure;
+    }
+
+    private Exception removeOwnedRegistrations(ModuleId moduleId) {
+        Exception failure = null;
+        try {
+            eventDispatcher.removeAllOwnedBy(moduleId);
+        } catch (RuntimeException ex) {
+            logger.log(
+                    Level.SEVERE,
+                    formatError("Event subscription cleanup failure for module '" + moduleId + "'", ex),
+                    ex);
+            failure = combineFailures(failure, ex);
+        }
+        try {
+            serviceRegistry.removeAllOwnedBy(moduleId);
+        } catch (RuntimeException ex) {
+            logger.log(
+                    Level.SEVERE,
+                    formatError("Service cleanup failure for module '" + moduleId + "'", ex),
+                    ex);
+            failure = combineFailures(failure, ex);
+        }
+        return failure;
     }
 
     private static Exception combineFailures(Exception existing, Exception next) {
@@ -680,10 +771,39 @@ public final class ModuleManager {
         return managed;
     }
 
+    private void ensureNotDispatching(String operation) {
+        if (eventDispatcher.isDispatching()) {
+            throw new ReentrantOperationException(
+                    "Reentrant lifecycle call '" + operation
+                            + "' is not permitted during event dispatch");
+        }
+    }
+
     private void ensureNotInLifecycleCallback(String operation) {
         if (lifecycleCallbackActive) {
             throw new ModuleLifecycleException(
                     "Reentrant lifecycle call '" + operation + "' is not permitted inside a module callback");
+        }
+    }
+
+    @FunctionalInterface
+    private interface LifecycleInvocation {
+        void invoke() throws Exception;
+    }
+
+    /**
+     * Runs module code without holding the manager state lock. Lifecycle transitions remain
+     * serialized by {@code lifecycleTransitionLock}, while read-only manager queries stay usable
+     * from synchronous event listeners invoked by the callback.
+     */
+    private void invokeLifecycleCallback(ScopedModuleContext context, LifecycleInvocation invocation)
+            throws Exception {
+        lock.unlock();
+        try {
+            invocation.invoke();
+        } finally {
+            context.deactivate();
+            lock.lock();
         }
     }
 
@@ -705,12 +825,13 @@ public final class ModuleManager {
         private final PluginModule module;
         private final ModuleDescriptor descriptor;
         private final int registrationIndex;
-        private final List<AutoCloseable> loadCleanups = new ArrayList<>();
-        private final List<AutoCloseable> enableCleanups = new ArrayList<>();
+        private final List<AutoCloseable> loadCleanups = Collections.synchronizedList(new ArrayList<>());
+        private final List<AutoCloseable> enableCleanups = Collections.synchronizedList(new ArrayList<>());
         private ModuleState state = ModuleState.REGISTERED;
         private boolean loaded;
         private String lastError;
         private Instant lastTransitionAt;
+        private RuntimeEventPublisher runtimePublisher;
 
         private ManagedModule(
                 PluginModule module,
@@ -737,14 +858,72 @@ public final class ModuleManager {
         }
     }
 
+    private enum LifecyclePhase {
+        LOAD,
+        ENABLE,
+        DISABLE,
+        UNLOAD
+    }
+
+    /**
+     * A per-enable-cycle publisher. The active check is its invocation-start boundary: publishes
+     * that begin before deactivation may finish, while every later call is rejected.
+     */
+    private static final class RuntimeEventPublisher implements EventPublisher {
+        private final EventDispatcher dispatcher;
+        private final ModuleId owner;
+        private final AtomicBoolean active = new AtomicBoolean();
+
+        private RuntimeEventPublisher(EventDispatcher dispatcher, ModuleId owner) {
+            this.dispatcher = dispatcher;
+            this.owner = owner;
+        }
+
+        private void activate() {
+            active.set(true);
+        }
+
+        private void deactivate() {
+            active.set(false);
+        }
+
+        @Override
+        public <E extends DomainEvent> DispatchResult publish(E event) {
+            Objects.requireNonNull(event, "event must not be null");
+            if (!active.get()) {
+                throw new IllegalStateException(
+                        "Cannot publish events for module '" + owner + "' while it is not enabled");
+            }
+            return dispatcher.dispatch(event);
+        }
+    }
+
     private final class ScopedModuleContext implements ModuleContext {
         private final ModuleDescriptor descriptor;
         private final List<AutoCloseable> cleanupSink;
-        private boolean active = true;
+        private final LifecyclePhase phase;
+        private final RuntimeEventPublisher runtimePublisher;
+        private final Object contextStateLock = new Object();
+        private volatile boolean active = true;
 
-        private ScopedModuleContext(ModuleDescriptor descriptor, List<AutoCloseable> cleanupSink) {
+        private ScopedModuleContext(
+                ModuleDescriptor descriptor,
+                List<AutoCloseable> cleanupSink,
+                LifecyclePhase phase
+        ) {
+            this(descriptor, cleanupSink, phase, null);
+        }
+
+        private ScopedModuleContext(
+                ModuleDescriptor descriptor,
+                List<AutoCloseable> cleanupSink,
+                LifecyclePhase phase,
+                RuntimeEventPublisher runtimePublisher
+        ) {
             this.descriptor = descriptor;
             this.cleanupSink = cleanupSink;
+            this.phase = phase;
+            this.runtimePublisher = runtimePublisher;
         }
 
         @Override
@@ -760,20 +939,111 @@ public final class ModuleManager {
         @Override
         public void registerCleanup(AutoCloseable resource) {
             Objects.requireNonNull(resource, "resource must not be null");
-            if (!active || cleanupSink == null) {
-                throw new IllegalStateException(
-                        "Cannot register cleanup for module '" + descriptor.id() + "' outside load/enable callback");
+            synchronized (contextStateLock) {
+                requireActive("register cleanup");
+                if (cleanupSink == null) {
+                    throw new IllegalStateException(
+                            "Cannot register cleanup for module '" + descriptor.id() + "' outside load/enable callback");
+                }
+                cleanupSink.add(resource);
             }
-            cleanupSink.add(resource);
+        }
+
+        @Override
+        public <T> void registerService(Class<T> serviceType, T service) {
+            synchronized (contextStateLock) {
+                requireEnablePhase("register service");
+                ServiceRegistration registration = serviceRegistry.register(
+                        descriptor.id(), serviceType, service);
+                try {
+                    cleanupSink.add(registration::close);
+                } catch (RuntimeException ex) {
+                    registration.close();
+                    throw ex;
+                }
+            }
+        }
+
+        @Override
+        public <T> Optional<T> findService(Class<T> serviceType) {
+            synchronized (contextStateLock) {
+                requireActive("find service");
+                return serviceRegistry.find(serviceType);
+            }
+        }
+
+        @Override
+        public <T> T requireService(Class<T> serviceType) {
+            synchronized (contextStateLock) {
+                requireActive("require service");
+                return serviceRegistry.require(serviceType);
+            }
+        }
+
+        @Override
+        public <E extends DomainEvent> EventSubscription subscribe(
+                Class<E> eventType,
+                EventHandler<? super E> handler
+        ) {
+            synchronized (contextStateLock) {
+                requireEnablePhase("subscribe to events");
+                EventSubscription subscription = eventDispatcher.subscribe(
+                        descriptor.id(), eventType, handler);
+                try {
+                    cleanupSink.add(subscription::unsubscribe);
+                } catch (RuntimeException ex) {
+                    subscription.unsubscribe();
+                    throw ex;
+                }
+                return subscription;
+            }
+        }
+
+        @Override
+        public EventPublisher eventPublisher() {
+            synchronized (contextStateLock) {
+                requireEnablePhase("obtain runtime event publisher");
+                return runtimePublisher;
+            }
+        }
+
+        @Override
+        public <E extends DomainEvent> DispatchResult publish(E event) {
+            synchronized (contextStateLock) {
+                requireActive("publish event");
+                return eventDispatcher.dispatch(event);
+            }
         }
 
         @Override
         public boolean isModuleEnabled(ModuleId moduleId) {
-            return ModuleManager.this.isModuleEnabled(moduleId);
+            synchronized (contextStateLock) {
+                requireActive("check module state");
+                return ModuleManager.this.isModuleEnabled(moduleId);
+            }
+        }
+
+        private void requireActive(String operation) {
+            if (!active) {
+                throw new IllegalStateException(
+                        "Cannot " + operation + " for module '" + descriptor.id()
+                                + "' after its lifecycle callback completed");
+            }
+        }
+
+        private void requireEnablePhase(String operation) {
+            requireActive(operation);
+            if (phase != LifecyclePhase.ENABLE || cleanupSink == null) {
+                throw new IllegalStateException(
+                        "Cannot " + operation + " for module '" + descriptor.id()
+                                + "' outside the enable callback");
+            }
         }
 
         private void deactivate() {
-            this.active = false;
+            synchronized (contextStateLock) {
+                active = false;
+            }
         }
     }
 }
