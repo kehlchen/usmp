@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: source-build-${{ github.ref }}-${{ github.sha }}
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build and package commit
+    name: Build, package, and release commit
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -40,8 +40,8 @@ jobs:
       - name: Build and run tests
         run: gradle --no-daemon clean check build
 
-      - name: Create commit-based artifact name
-        id: artifact
+      - name: Create release metadata
+        id: release
         shell: bash
         run: |
           SUBJECT="$(git log -1 --pretty=%s "$GITHUB_SHA")"
@@ -49,14 +49,31 @@ jobs:
           if [ -z "$SAFE_SUBJECT" ]; then
             SAFE_SUBJECT="commit"
           fi
-          echo "name=USMP-${SAFE_SUBJECT}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          echo "artifact=USMP-${SAFE_SUBJECT}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "tag=build-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "title=USMP ${SAFE_SUBJECT} (${SHORT_SHA})" >> "$GITHUB_OUTPUT"
 
-      - name: Upload plugin JAR
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.artifact.outputs.name }}
+          name: ${{ steps.release.outputs.artifact }}
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
           if-no-files-found: error
           retention-days: 30
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: ${{ steps.release.outputs.title }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
