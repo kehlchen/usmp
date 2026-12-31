@@ -27,6 +27,6 @@ The final reviewed repository tree contains 116 tracked files. The feature check
 - No resolved/pinned Paper build record for a release.
 - TEAM-01 and SHOP-01 still require product specifications.
 
-The current branch-head GitHub Actions run (52969792950) passed. This validates compilation, the descriptor unit test, shell/Python syntax checks, publishing metadata parsing, and packaging; it does not validate live Paper/client behavior. A Windows PowerShell parser job has also been added to CI and must pass on the updated workflow.
+The current branch-head GitHub Actions run (52969792950) passed. This validates compilation, the descriptor unit test, shell/Python syntax checks, publishing metadata parsing, and packaging; it does not validate live Paper/client behavior. The updated workflow's Linux build/test job and Windows PowerShell parser job both passed in run 52970242060 on commit 8c537d1834e336db899ab3d6f7d005e02a1f462c.
 
 See [REPOSITORY_REVIEW_LOG_2026-12-31.md](REPOSITORY_REVIEW_LOG_2026-12-31.md) for the detailed file-by-file change record and verification status.

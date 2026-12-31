@@ -82,7 +82,8 @@ This log records the repository-wide review work and every change prepared in th
 - Real Paper server/client integration was not run; no integration harness exists.
 - Follow-up GitHub Actions run (52968798763) passed on commit 63abca367cccb911e7e48f792b94f356a5b38ff0. Final code/setup CI run (52969559843) passed on commit dc142d305ec8695a71ffa7ff6a88108fd71477d6.
 - Current branch-head PR CI run (52969792950) passed on commit a6d68acb5fc4252f7c20c17d1e0a8d07eae35b3c.
-- Added a Windows CI job that parses setup.ps1 with the Windows PowerShell parser; the workflow run for this added job is pending.
+- Final Linux + Windows CI run (52970242060) passed on commit 8c537d1834e336db899ab3d6f7d005e02a1f462c. Linux build/test and Windows PowerShell parsing both succeeded.
+- Added a Windows CI job that parses setup.ps1 with the Windows PowerShell parser. Both jobs passed in PR workflow run 52970242060 on commit 8c537d1834e336db899ab3d6f7d005e02a1f462c.
 
 ## Remaining open risks
 
