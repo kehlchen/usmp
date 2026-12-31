@@ -141,6 +141,9 @@ public final class DeadlockDetector {
         private final long id = LOCK_IDS.incrementAndGet();
         private final String description;
         private final ReentrantLock delegate = new ReentrantLock();
+        private final AtomicLong attempts = new AtomicLong();
+        private final AtomicLong acquisitions = new AtomicLong();
+        private final AtomicLong releases = new AtomicLong();
 
         private TrackedLock(DeadlockDetector detector, String description) {
             this.detector = detector;
@@ -148,6 +151,7 @@ public final class DeadlockDetector {
         }
 
         public void lock() {
+            attempts.incrementAndGet();
             detector.beforeAcquire(this);
             boolean acquired = false;
             try { delegate.lock(); acquired = true; }
@@ -158,6 +162,7 @@ public final class DeadlockDetector {
         }
 
         public void lockInterruptibly() throws InterruptedException {
+            attempts.incrementAndGet();
             detector.beforeAcquire(this);
             boolean acquired = false;
             try { delegate.lockInterruptibly(); acquired = true; }
@@ -169,12 +174,14 @@ public final class DeadlockDetector {
 
         /** Non-blocking: records the attempt and result but never adds a wait-for edge. */
         public boolean tryLock() {
+            attempts.incrementAndGet();
             boolean acquired = delegate.tryLock();
             if (acquired) { acquisitions.incrementAndGet(); detector.acquired(this); }
             return acquired;
         }
 
         public boolean tryLock(long timeout, TimeUnit unit) throws InterruptedException {
+            attempts.incrementAndGet();
             detector.beforeAcquire(this);
             boolean acquired = false;
             try { acquired = delegate.tryLock(timeout, unit); return acquired; }
@@ -186,12 +193,16 @@ public final class DeadlockDetector {
 
         public void unlock() {
             delegate.unlock();
+            releases.incrementAndGet();
             detector.released(this);
         }
 
         public boolean isHeldByCurrentThread() { return delegate.isHeldByCurrentThread(); }
         public int getHoldCount() { return delegate.getHoldCount(); }
         public long id() { return id; }
+        public long acquisitionAttempts() { return attempts.get(); }
+        public long successfulAcquisitions() { return acquisitions.get(); }
+        public long releases() { return releases.get(); }
         public String description() { return description; }
     }
 
