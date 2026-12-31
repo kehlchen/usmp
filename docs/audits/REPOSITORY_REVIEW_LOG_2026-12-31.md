@@ -29,6 +29,7 @@ This log records the repository-wide review work and every change prepared in th
 | AUD-11 | Medium | Publishing had a second PUBLISHING_ENABLED environment flag in addition to publication.enabled in project.json. | Remove the environment flag; project.json remains the only publication gate. | JSON parsed before metadata edits; template reviewed. |
 | AUD-12 | Low | .gitignore contained duplicate entries and did not consistently ignore local setup status. | Consolidate ignore rules and ignore docs/reference/SETUP_STATUS.md. | File content reviewed. |
 | AUD-13 | Low | Agent task board lacked focused tasks for datapack replacement and XP crash safety. | Add ADV-T03 and ADV-T04 with scope, dependencies, and acceptance criteria. | References checked against existing ADV IDs. |
+| AUD-14 | Low | Linux setup parsed the first line of `gradle --version`, which is not the version line in standard Gradle output, so a matching system Gradle was incorrectly rejected. | Parse the explicit `Gradle x.y.z` line with `awk` before comparing against the pinned version. | Static correction; the updated shell syntax and CI build are rerun on this branch. |
 | AUD-14 | Low | Publishing metadata mislabeled the plugin project version as gradle_version. | Rename the field to project_version and add gradle_distribution_version=9.2.1; keep Minecraft API/game version facts explicit. | Updated JSON parsed and serialized successfully.
 | AUD-15 | Medium | First CI run compiled and packaged successfully but could not start JUnit because the JUnit Platform launcher was absent from the test runtime classpath. | Add junit-platform-launcher as testRuntimeOnly, version-managed by the existing JUnit BOM. | Follow-up CI run 52968798763 passed on commit 63abca3; build, check, unit tests, and packaging succeeded. |
 | AUD-16 | Low | Setup scripts accepted any system Gradle version even though the workspace/CI uses 9.2.1. | Use system Gradle only when its version is exactly 9.2.1; otherwise bootstrap the pinned local distribution. | Static review only; setup scripts still need OS-specific execution. |
@@ -37,7 +38,7 @@ This log records the repository-wide review work and every change prepared in th
 
 ### Build, setup, and automation
 - build.gradle.kts; gradle.properties; src/main/resources/plugin.yml; src/test/java/dev/kehlchen/ultimatesmp/PluginDescriptorTest.java
-- setup.sh; setup.ps1; .gitignore; .githooks/pre-commit; scripts/quick-check.sh; scripts/claude-pre-commit-check.py
+- setup.sh (including Gradle version parsing); setup.ps1; .gitignore; .githooks/pre-commit; scripts/quick-check.sh; scripts/claude-pre-commit-check.py
 - .github/workflows/ci.yml (Linux build/test and Windows PowerShell parser jobs); docs/TEST_STRATEGY.md
 
 ### Agent instructions and task delegation
@@ -83,6 +84,7 @@ This log records the repository-wide review work and every change prepared in th
 - Follow-up GitHub Actions run (52968798763) passed on commit 63abca367cccb911e7e48f792b94f356a5b38ff0. Final code/setup CI run (52969559843) passed on commit dc142d305ec8695a71ffa7ff6a88108fd71477d6.
 - Current branch-head PR CI run (52969792950) passed on commit a6d68acb5fc4252f7c20c17d1e0a8d07eae35b3c.
 - Final Linux + Windows CI run (52970242060) passed on commit 8c537d1834e336db899ab3d6f7d005e02a1f462c. Linux build/test and Windows PowerShell parsing both succeeded.
+- Follow-up AUD-14 correction: the shell setup now extracts the explicit Gradle version line with `awk` rather than reading the banner's first line. CI is rerunning on the correction commit.
 - Added a Windows CI job that parses setup.ps1 with the Windows PowerShell parser. Both jobs passed in PR workflow run 52970242060 on commit 8c537d1834e336db899ab3d6f7d005e02a1f462c.
 
 ## Remaining open risks

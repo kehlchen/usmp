@@ -54,7 +54,7 @@ if [[ "$JDK25_AVAILABLE" == true ]]; then
   GRADLE_BIN=""
   if command -v gradle >/dev/null 2>&1; then
     SYSTEM_GRADLE="$(command -v gradle)"
-    SYSTEM_GRADLE_VERSION="$("$SYSTEM_GRADLE" --version | head -n 1)"
+    SYSTEM_GRADLE_VERSION="$("$SYSTEM_GRADLE" --version | awk '/^Gradle / { print; exit }')"
     if [[ "$SYSTEM_GRADLE_VERSION" == "Gradle $GRADLE_VERSION" ]]; then
       GRADLE_BIN="$SYSTEM_GRADLE"
     else
