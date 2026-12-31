@@ -58,3 +58,13 @@ Still open for full CORE-03 completion:
 - 2026-12-31 (PR #7 concurrency follow-up, commit `7a36b660a58918ba56f7a2b7c258531cd925cfc6`): GitHub Actions `Build and test` run #54 passed `gradle --no-daemon clean check build` on JDK 25 / Gradle 9.2.1. This includes the lifecycle-publish deadlock regression, retained-context cross-thread deactivation regression, and existing lifecycle-cleanup re-entrancy tests.
 - 2026-12-31 (`feature/core-03-service-registry-events`): `gradle --no-daemon test --console=plain` on JDK 25.0.5.1 / Gradle 9.9.4 passed all 64 tests, including lifecycle-transition rejection during event dispatch and concurrent dispatch/lifecycle-cleanup deadlock regression coverage. `docs/IMPLEMENTATION_STATUS.md` updated. No Paper server integration test was performed because no compatible Paper server runtime is configured in this environment.
 - 2026-12-31 (`feature/core-foundation`): Local Gradle build/tests were initially recorded as pending in Termux; the core foundation suite was included and passed in the 64-test run above.
+
+
+## Runtime deadlock diagnostics
+
+- Added an opt-in `DeadlockDetector` and `TrackedLock` wrapper for explicit lock instrumentation.
+- Detection tracks wait-for chains and reports cycles with thread/lock ownership and stack-location details.
+- Added tests for a constructed two-thread deadlock, contention/reentrancy, disabled mode, reporter callback failures, and nonpositive timed `tryLock` probes.
+- Follow-up review fixes: preserve successor ownership updates during release bookkeeping; log reporter failures without propagating them into lock operations; skip wait-for graph registration for nonpositive timed probes.
+- Limitations: raw locks, intrinsic monitors, and third-party locks are not automatically instrumented.
+- Validation for this change: pending CI execution on the feature branch.
