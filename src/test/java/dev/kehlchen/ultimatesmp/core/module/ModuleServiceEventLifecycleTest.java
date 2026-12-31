@@ -27,8 +27,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 
@@ -249,15 +251,24 @@ class ModuleServiceEventLifecycleTest {
     }
 
     @Test
-    void cleanupOnAnotherThreadDoesNotDeadlockWithListenerCallingModuleManager() throws Exception {
+    void lifecyclePublishDoesNotDeadlockWithConcurrentDispatchListenerQuery() throws Exception {
         Logger logger = silentLogger();
         ReentrancyGuard guard = new ReentrancyGuard();
         DefaultServiceRegistry registry = new DefaultServiceRegistry(guard);
         DefaultEventDispatcher dispatcher = new DefaultEventDispatcher(logger, guard);
         ModuleManager manager = new ModuleManager(logger, FIXED_CLOCK, registry, dispatcher);
-        CountDownLatch enteredListener = new CountDownLatch(1);
-        CountDownLatch enteredDisableCallback = new CountDownLatch(1);
-        AtomicBoolean moduleStillEnabledFromListener = new AtomicBoolean(true);
+        CountDownLatch outerListenerStarted = new CountDownLatch(1);
+        CountDownLatch lifecyclePublishStarted = new CountDownLatch(1);
+        CountDownLatch listenerQueryCompleted = new CountDownLatch(1);
+        AtomicBoolean moduleEnabledObserved = new AtomicBoolean(false);
+        AtomicBoolean managerQueryBlocked = new AtomicBoolean(false);
+        AtomicInteger lifecycleEventCalls = new AtomicInteger();
+
+        ExecutorService queryExecutor = Executors.newSingleThreadExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "module-manager-query-test");
+            thread.setDaemon(true);
+            return thread;
+        });
 
         manager.register(new PluginModule() {
             @Override
@@ -267,44 +278,112 @@ class ModuleServiceEventLifecycleTest {
 
             @Override
             public void onEnable(ModuleContext context) {
-                context.registerService(GreetingService.class, new Greeting("active"));
                 context.subscribe(TestEvent.class, event -> {
-                    enteredListener.countDown();
-                    if (!enteredDisableCallback.await(5, TimeUnit.SECONDS)) {
-                        throw new IllegalStateException("disable callback was not reached");
+                    if ("outer".equals(event.name())) {
+                        outerListenerStarted.countDown();
+                        if (!lifecyclePublishStarted.await(5, TimeUnit.SECONDS)) {
+                            throw new IllegalStateException("Lifecycle publish was not started");
+                        }
+
+                        Future<Boolean> query = queryExecutor.submit(() -> manager.isModuleEnabled(MODULE_ID));
+                        try {
+                            moduleEnabledObserved.set(query.get(1, TimeUnit.SECONDS));
+                        } catch (TimeoutException timeout) {
+                            managerQueryBlocked.set(true);
+                        } finally {
+                            listenerQueryCompleted.countDown();
+                        }
+                    } else if ("from-disable".equals(event.name())) {
+                        lifecycleEventCalls.incrementAndGet();
                     }
-                    moduleStillEnabledFromListener.set(manager.isModuleEnabled(MODULE_ID));
                 });
             }
 
             @Override
             public void onDisable(ModuleContext context) {
-                enteredDisableCallback.countDown();
+                lifecyclePublishStarted.countDown();
+                context.publish(event("from-disable"));
             }
         });
 
         assertTrue(manager.startAll().isSuccess());
 
         ExecutorService executor = Executors.newFixedThreadPool(2, runnable -> {
-            Thread thread = new Thread(runnable, "module-event-deadlock-test");
+            Thread thread = new Thread(runnable, "module-lifecycle-publish-test");
             thread.setDaemon(true);
             return thread;
         });
         try {
-            Future<?> dispatchFuture = executor.submit(() -> dispatcher.dispatch(event("concurrent")));
-            assertTrue(enteredListener.await(5, TimeUnit.SECONDS));
+            Future<?> dispatchFuture = executor.submit(() -> dispatcher.dispatch(event("outer")));
+            assertTrue(outerListenerStarted.await(5, TimeUnit.SECONDS));
+
             Future<?> disableFuture = executor.submit(() -> manager.disableModule(MODULE_ID));
+            assertTrue(listenerQueryCompleted.await(5, TimeUnit.SECONDS),
+                    "A synchronous lifecycle publish must not hold the manager state lock");
 
             dispatchFuture.get(5, TimeUnit.SECONDS);
             disableFuture.get(5, TimeUnit.SECONDS);
+
+            assertFalse(managerQueryBlocked.get(),
+                    "A listener querying ModuleManager must not block behind a lifecycle publish");
+            assertTrue(moduleEnabledObserved.get(),
+                    "The module remains enabled until its onDisable callback completes");
+            assertEquals(1, lifecycleEventCalls.get());
+            assertFalse(manager.isModuleEnabled(MODULE_ID));
+            assertFalse(registry.isRegistered(GreetingService.class));
         } finally {
             executor.shutdownNow();
+            queryExecutor.shutdownNow();
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
+            assertTrue(queryExecutor.awaitTermination(5, TimeUnit.SECONDS));
         }
+    }
 
-        assertFalse(moduleStillEnabledFromListener.get());
-        assertEquals(ModuleState.DISABLED, manager.getModuleState(MODULE_ID).orElseThrow());
+    @Test
+    void deactivatedContextRejectsServiceRegistrationFromRetainedWorkerThread() throws Exception {
+        Logger logger = silentLogger();
+        DefaultServiceRegistry registry = new DefaultServiceRegistry();
+        DefaultEventDispatcher dispatcher = new DefaultEventDispatcher(logger);
+        ModuleManager manager = new ModuleManager(logger, FIXED_CLOCK, registry, dispatcher);
+        CountDownLatch allowLateRegistration = new CountDownLatch(1);
+        CountDownLatch workerFinished = new CountDownLatch(1);
+        AtomicReference<Throwable> workerFailure = new AtomicReference<>();
+
+        manager.register(new PluginModule() {
+            @Override
+            public ModuleDescriptor descriptor() {
+                return ModuleDescriptor.of(MODULE_ID.value(), "Provider", "1.0.0");
+            }
+
+            @Override
+            public void onEnable(ModuleContext context) {
+                Thread worker = new Thread(() -> {
+                    try {
+                        if (!allowLateRegistration.await(5, TimeUnit.SECONDS)) {
+                            workerFailure.set(new IllegalStateException("Late registration was not released"));
+                            return;
+                        }
+                        context.registerService(GreetingService.class, new Greeting("too-late"));
+                    } catch (Throwable failure) {
+                        workerFailure.set(failure);
+                    } finally {
+                        workerFinished.countDown();
+                    }
+                }, "retained-module-context-test");
+                worker.setDaemon(true);
+                worker.start();
+            }
+        });
+
+        assertTrue(manager.startAll().isSuccess());
+        manager.disableModule(MODULE_ID);
+        allowLateRegistration.countDown();
+
+        assertTrue(workerFinished.await(5, TimeUnit.SECONDS));
+        assertTrue(workerFailure.get() instanceof IllegalStateException,
+                "A retained context must reject registration from a worker after its callback ends");
         assertFalse(registry.isRegistered(GreetingService.class));
-        assertEquals(0, dispatcher.dispatch(event("after-disable")).listenerCount());
+        assertEquals(ModuleState.DISABLED, manager.getModuleState(MODULE_ID).orElseThrow());
     }
 
     @Test
