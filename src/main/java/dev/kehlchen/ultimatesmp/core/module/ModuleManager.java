@@ -412,7 +412,8 @@ public final class ModuleManager {
         } finally {
             try {
                 if (!succeeded) {
-                    closeCleanups(id, managed.loadCleanups);
+                    removeOwnedRegistrations(id);
+                    closeCleanupsUnlocked(id, managed.loadCleanups);
                     removeOwnedRegistrations(id);
                 }
             } finally {
@@ -444,7 +445,8 @@ public final class ModuleManager {
             try {
                 if (!succeeded) {
                     runtimePublisher.deactivate();
-                    closeCleanups(id, managed.enableCleanups);
+                    removeOwnedRegistrations(id);
+                    closeCleanupsUnlocked(id, managed.enableCleanups);
                     removeOwnedRegistrations(id);
                 }
             } finally {
@@ -470,8 +472,11 @@ public final class ModuleManager {
                 failure = ex;
                 logger.log(Level.SEVERE, formatError("Error in onDisable for module '" + id + "'", ex), ex);
             } finally {
-                Exception cleanupFailure = closeCleanups(id, managed.enableCleanups);
+                // Revoke first: no new invocation may be claimed while resources are closing.
+                failure = combineFailures(failure, removeOwnedRegistrations(id));
+                Exception cleanupFailure = closeCleanupsUnlocked(id, managed.enableCleanups);
                 failure = combineFailures(failure, cleanupFailure);
+                // Safety net for registrations a resource created while it was closing.
                 Exception registrationFailure = removeOwnedRegistrations(id);
                 failure = combineFailures(failure, registrationFailure);
                 managed.runtimePublisher = null;
@@ -511,9 +516,10 @@ public final class ModuleManager {
                 context.deactivate();
             }
 
-            Exception enableCleanupFailure = closeCleanups(id, managed.enableCleanups);
+            failure = combineFailures(failure, removeOwnedRegistrations(id));
+            Exception enableCleanupFailure = closeCleanupsUnlocked(id, managed.enableCleanups);
             failure = combineFailures(failure, enableCleanupFailure);
-            Exception loadCleanupFailure = closeCleanups(id, managed.loadCleanups);
+            Exception loadCleanupFailure = closeCleanupsUnlocked(id, managed.loadCleanups);
             failure = combineFailures(failure, loadCleanupFailure);
             Exception registrationFailure = removeOwnedRegistrations(id);
             failure = combineFailures(failure, registrationFailure);
@@ -528,6 +534,21 @@ public final class ModuleManager {
             logger.info("Unloaded module '" + id + "'");
         }
         return failure;
+    }
+
+    /**
+     * Closes module resources without holding the manager state lock. A {@code close()} method is
+     * module code: it may wait for a worker or an in-flight listener that queries this manager.
+     * The caller holds {@code lock} exactly once and {@code lifecycleTransitionLock}, and keeps
+     * {@code lifecycleCallbackActive} set, so no other transition can interleave.
+     */
+    private Exception closeCleanupsUnlocked(ModuleId moduleId, List<AutoCloseable> cleanups) {
+        lock.unlock();
+        try {
+            return closeCleanups(moduleId, cleanups);
+        } finally {
+            lock.lock();
+        }
     }
 
     private Exception closeCleanups(ModuleId moduleId, List<AutoCloseable> cleanups) {
@@ -953,6 +974,8 @@ public final class ModuleManager {
         public <T> void registerService(Class<T> serviceType, T service) {
             synchronized (contextStateLock) {
                 requireEnablePhase("register service");
+                // An injected registry may use a different guard than the injected dispatcher.
+                ensureNotDispatching("registerService");
                 ServiceRegistration registration = serviceRegistry.register(
                         descriptor.id(), serviceType, service);
                 try {
@@ -1009,10 +1032,12 @@ public final class ModuleManager {
 
         @Override
         public <E extends DomainEvent> DispatchResult publish(E event) {
+            // The locked check is the publish's start boundary. Dispatch runs outside the monitor
+            // so listeners (on any thread) can use this context without deadlocking.
             synchronized (contextStateLock) {
                 requireActive("publish event");
-                return eventDispatcher.dispatch(event);
             }
+            return eventDispatcher.dispatch(event);
         }
 
         @Override
