@@ -1,72 +1,32 @@
 # Progression Design
 
-## Chapter flow
+Ultimate SMP has two separate progression systems. They must not be conflated.
 
-`Overworld -> Nether -> End -> Quality of Life`
+## 1. Community Goals and Chapters
 
-The Overworld is intentionally the most extensive chapter. Nether and End require completion of their predecessor's mandatory chapter criteria. QOL may be configured as a post-End chapter or as an independently active unlock tree.
+Goals are the shared SMP progression system. They represent community projects, milestones, collections, and server-wide accomplishments. Goals drive chapter progression, the Progress Tree, configured world-border expansion, community history, and contribution tracking.
 
-## Chapter completion formula
+Chapter flow:
 
-A Chapter is complete when:
+Overworld → Nether → End
 
-1. Every enabled Major Goal marked `requiredForChapter=true` is complete.
-2. Every configured Minor Goal group meets its N-of-M threshold.
-3. The final chapter milestone/manual approval is complete if configured.
-4. No mandatory goal is in a state that prevents completion (e.g. pending review).
+Quality of Life is an optional independent branch. The Overworld is intentionally the largest chapter.
 
-Optional and Secret Goals do not block by default. Secret Goals may contribute to a Minor group only when explicitly configured.
+New players inherit the current shared chapter state. They do not need to replay already completed community Goals.
 
-## Goal state machine
+## 2. Minecraft Advancements
 
-Suggested states:
+Minecraft advancements are the familiar vanilla-style personal advancement tree, completely redesigned for Ultimate SMP. They are not Goals and do not control chapter progression.
 
-- `LOCKED`
-- `AVAILABLE`
-- `ACTIVE`
-- `PENDING_APPROVAL`
-- `COMPLETED`
-- `REJECTED` (submission/attempt outcome; Goal remains active)
-- `EXPIRED` (for an event instance only)
-- `ARCHIVED`
+- Replace the default vanilla advancement content in the player-facing experience.
+- Use a curated tree with parent/child relationships, criteria, requirements, hidden discoveries, task/goal/challenge frames, and localized descriptions.
+- Track completion separately for each player UUID.
+- Grant vanilla Minecraft XP points only.
+- Do not grant items, money, permissions, ranks, skill points, custom levels, or other rewards.
+- XP is paid once per player per advancement, including across reloads and restarts.
 
-Do not treat a rejected manual submission as a permanently failed Goal. It can be resubmitted unless configured otherwise.
+See [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md) for the full implementation specification.
 
-## Goal completion transaction
+## 3. Integration boundary
 
-A completion should be idempotent and transactionally record:
-
-1. Goal instance status transition.
-2. Completion timestamp and actor/reviewer.
-3. Contributor snapshot.
-4. Achievement grants to eligible players.
-5. Configured unlock grants.
-6. Worldborder expansion event (if opted in).
-7. Progress Tree/history event.
-8. Downstream Goal availability recalculation.
-
-External/visual side effects should be delivered through an outbox/event queue or another retry-safe mechanism so a crash cannot leave half-completed progression.
-
-## Tree constraints
-
-- Stable IDs; no duplicate IDs.
-- Validate graph references and cycles.
-- Separate goal prerequisites from chapter completion rules.
-- Allow branches and converging prerequisites.
-- Support ALL, ANY, N_OF_M, and thresholds.
-- Keep a complete audit trail of edits and forced changes.
-
-## Dynamic scaling
-
-Resolve scaled target values at activation. Persist both the calculated value and the scaling inputs used. Never silently recalculate active instances.
-
-## Secret selection
-
-- Use a deterministic persisted draw bag or seeded draw record.
-- Draw without replacement until pool exhausted; configurable refill behavior.
-- Persist pool version and selected IDs.
-- Do not leak hidden names/descriptions to player GUIs, logs visible to players, or public web endpoints.
-
-## Recurring goals
-
-Each recurrence creates a new immutable instance ID. Keep prior completions and contributors. Define cooldown, next-run time, repeat limits, and whether it can trigger border growth. Starter Crate is a permanent recurring example but should not expand the border by default.
+An advancement completion does not complete a Goal. A Goal completion does not complete an advancement. Explicit, separately configured trigger integrations may connect them, but no implicit coupling is allowed.

@@ -12,19 +12,20 @@ This is a dependency-aware roadmap, not a promise that every optional feature be
 - [ ] Logging, diagnostics, health report
 - [ ] Setup wizard (GUI + console)
 
-## Progression engine
+## Minecraft advancement redesign
 
-- [ ] Goal domain model and state machine
-- [ ] Major / Minor / Optional / Secret / Recurring types
-- [ ] N-of-M logic and graph validation
-- [ ] Automatic/manual/hybrid/event detection contracts
-- [ ] Goal submissions and approval permission
-- [ ] Contribution tracking and achievement grants
-- [ ] Unlock graph / unlock adapters
-- [ ] Chapter completion and inherited global progression
-- [ ] Dynamic player-based scaling frozen per instance
-- [ ] Goal tree UI and history
-- [ ] Worldborder expansion integration
+- [ ] Inventory all vanilla advancement IDs and create a replacement/omission coverage matrix
+- [ ] Define data-driven advancement schema compatible with vanilla criteria/requirements
+- [ ] Build redesigned tabs/tree, parent-child relationships, task/goal/challenge frames
+- [ ] Implement event-driven trigger adapters for blocks, items, entities, exploration, combat, and statistics
+- [ ] Persist per-player criterion progress and completion
+- [ ] Award vanilla XP points exactly once per completed advancement
+- [ ] Ensure there are no item, money, rank, skill-point, custom-level, or other rewards
+- [ ] Replace/hide default vanilla advancement content without breaking vanilla gameplay
+- [ ] Add hidden advancements, localization, toasts, and optional chat announcements
+- [ ] Add atomic definition validation/reload and admin preview
+- [ ] Test third-party advancement compatibility on the supported Paper version
+- [ ] Real Paper/client tests for the final visible advancement experience
 
 ## Chapter content
 

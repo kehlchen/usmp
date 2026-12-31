@@ -23,16 +23,15 @@ Before adding MockBukkit or another Paper mocking tool, verify its current suppo
 - disable cleans listeners/tasks/commands/services
 - persisted data remains after disable/enable
 
-### Progression
-- Major Goal required behavior
-- Minor N-of-M formula
-- Optional Goals do not block
-- Secret draw without replacement and persistence
-- Recurring instance uniqueness
-- graph cycle/missing reference validation
-- dynamic target frozen at activation
-- new player inherits unlocked chapter state
-- duplicate completion events are idempotent
+### Minecraft advancements
+- Redesigned vanilla content covers the intended tabs and does not duplicate vanilla advancements
+- Per-player UUID progress is isolated and persists across restart
+- Criteria and parent/child requirements validate correctly
+- Hidden advancement details do not leak
+- Vanilla XP points are granted exactly once per player per advancement
+- No items, money, permissions, ranks, skill points, custom levels, or other rewards are granted
+- Vanilla gameplay remains intact and third-party advancement compatibility follows policy
+- Real Paper/client tests verify the actual advancement screen and replacement behavior
 
 ### Contributions / achievements
 - qualifying contributor receives achievement

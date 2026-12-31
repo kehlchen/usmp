@@ -24,38 +24,13 @@ Unlocked by Nether Mastery. Focus: Stronghold preparation, a difficult community
 
 A separate progression chapter for community-unlocked convenience and personalization. It may unlock packages such as personal utilities, inventory convenience, teleportation, advanced utilities, and cosmetics. Basic messaging, personal stats/progression visibility, and the personal notebook are available from the beginning. Server owners may disable QOL progression and enable modules directly.
 
-## Goal types
+## Minecraft advancements
 
-- **Major:** mandatory; every active Major Goal in the chapter must be complete.
-- **Minor:** a configured N-of-M number must be complete per group/category.
-- **Optional:** never blocks chapter completion; can still grant rewards/unlocks.
-- **Secret:** selected randomly without replacement from a chapter-specific pool; hidden until discovered; optional by default, configurable to count toward a Minor quota.
-- **Recurring:** permanent or repeatable; each run/instance has a unique ID and history. Recurring goals can be time-based or threshold-based.
-
-## Goal detection and approval
-
-- Automatic: events/metrics determine progress and completion.
-- Manual: a player submits evidence; a player with `ultimatesmp.goalapprove` approves/rejects. Self-approval is denied by default.
-- Hybrid: automatic conditions plus manual review.
-- Event: time-windowed and optionally region-bound objective with an Event Instance ID.
-
-Admin-created Goals require publication approval by default. A separate administrative force-complete action must be audited.
-
-## Goal tree and unlock graph
-
-Goals and unlocks form a directed acyclic graph where practical. Dependencies can require all/any/N-of-M prerequisites. Validate cycles and missing references. Major/Minor chapter exit requirements are evaluated separately from visibility and unlock dependencies.
-
-## Contributions and achievements
-
-Track contributors per automatic goal. Contribution eligibility is goal-specific (e.g. minimum contribution, participation window, event membership). On completion, grant a dedicated achievement to every qualifying player. Do not grant to all online players. For manual builds, allow reviewers to record verified contributors. Achievement grants must be idempotent.
-
-## Dynamic goal scaling
-
-Use a rolling average of active (non-AFK) player counts, based on a configurable window (default 14 days). New/short-lived accounts may be excluded until a minimum activity threshold. Resolve adaptive values when a Goal instance is activated and freeze them for that instance. Do not make already-active Goals harder/easier when server population changes.
+The vanilla-style Minecraft advancement tree is completely redesigned for Ultimate SMP and is separate from community Goals and chapter progression. It uses familiar criteria, parent/child trees, hidden discoveries, task/goal/challenge frames, and localized descriptions. Completion grants vanilla XP points only: no items, money, ranks, skill points, custom levels, or other rewards. Progress is tracked per player UUID and XP is granted once. See [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md).
 
 ## World borders
 
-A goal completion can expand configured world borders. Each world/dimension has an independent center and diameter. Expansion is monotonic and persisted. Major/Minor/Optional/Secret/Recurring contributions can use separate configured increments. Recurring goals must explicitly opt in to border expansion to avoid infinite accidental growth. Display the expansion and record it in history.
+A configured community Goal completion can expand configured world borders. Each world/dimension has an independent center and diameter. Expansion is monotonic and persisted. Major/Minor/Optional/Secret/Recurring contributions can use separate configured increments. Recurring Goals must explicitly opt in to border expansion to avoid infinite accidental growth. Display the expansion and record it in history.
 
 ## Community Progress Tree
 

@@ -1,5 +1,13 @@
-# Contributions and Goal Achievements
+# Community Goal Contributions and Achievements
 
-Before work, read `CLAUDE.md`, `AGENTS.md`, relevant docs, and the relevant skill. Inspect repository state and existing code first. Verify Paper APIs against local Paper Javadocs/Paper Docs MCP. Keep scope limited. Add meaningful tests and documentation. Run focused tests and `./gradlew check`. Update `docs/IMPLEMENTATION_STATUS.md`. Commit only after checks pass using Conventional Commits. Never push or release without explicit approval. Do not mark stubs/TODOs as complete.
+Read docs/PRODUCT_SPEC.md and docs/PROGRESSION_DESIGN.md before implementation. This task concerns community Goal contributions, not Minecraft advancement rewards.
 
-Track qualified contributors per automatic goal. Grant goal achievements only to qualifying participants, not all online players. Support manual reviewer attribution for build projects. Make grants idempotent and record source/evidence. Test qualifying/non-qualifying/offline contributors, duplicates, restarts and manual edits.
+Implement contributor attribution for community Goals:
+- Community Goal completion is shared and may be singular, but contributor evidence is tracked separately.
+- Support configured contribution policies such as minimum contribution, project/event participation, and reviewer-verified attribution.
+- Grant Goal-related personal achievements only to qualifying players; do not grant contributor credit to every online player by default.
+- New players inherit completed chapter/Goal state but receive no retroactive contributor credit.
+- Manual Goal submissions and review decisions are permission-protected and audited.
+- Keep Goal achievements/rewards separate from Minecraft advancements. Minecraft advancements grant vanilla XP points only.
+
+Test qualifying and non-qualifying contributors, offline users, newcomer behavior, duplicate events, reviewer decisions, and persistence/restart behavior. Run ./gradlew check, update docs/IMPLEMENTATION_STATUS.md, and report exact outcomes. Never push, publish, or release without explicit approval.

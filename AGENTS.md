@@ -1,25 +1,25 @@
 # Repository-wide Agent Rules
 
-These rules apply to Claude Code, other coding agents, and human contributors.
-
 ## Product rules
 
-- The server-wide progression is shared. A new player inherits already unlocked chapters and does not repeat completed Major Goals.
-- Major Goals are mandatory. Every configured Major Goal must complete before chapter completion.
-- Minor Goals use an `N of M` completion rule per configured group/category.
-- Optional Goals never block chapter completion.
-- Secret Goals are drawn randomly from chapter-specific pools, persist their draw state, and are optional unless explicitly configured otherwise.
-- Recurring Goals may reopen or create new instances; each instance has a unique ID and history.
-- Automatically detectable Goals grant achievements to qualified contributors, not every online player.
-- Manual Goals require approval by a permission holder; submitters must not approve their own submission by default.
-- Admin-created Goals require publication/approval before being added to live progression unless explicitly configured otherwise.
-- A Goal completion may trigger configured unlocks, tree visuals, history entries, achievements, and world-border expansion.
-- World-border expansion is monotonic. Normal Goal completion cannot shrink a border.
+- The server-wide progression is shared. A new player inherits already unlocked chapters and does not replay completed community requirements.
+- Read docs/ADVANCEMENT_SYSTEM.md before changing Minecraft advancement behavior.
+- Minecraft advancements are vanilla-style personal milestones, completely redesigned for Ultimate SMP; they are not community Goals.
+- Minecraft advancement progress is per player UUID. There is no global SERVER advancement scope in this system.
+- Minecraft advancement completion grants vanilla XP points only, once per player per advancement.
+- Do not add item, money, permission, rank, skill-point, custom-level, or other advancement rewards.
+- Vanilla XP points naturally contribute to the vanilla XP bar; do not build a separate level system.
+- The default vanilla advancement content must be replaced in the player-facing experience without breaking vanilla gameplay or unrelated third-party advancements.
+- Advancement criteria are event-driven and definitions are validated before activation; never execute arbitrary code from configuration.
+- Hidden advancements must not leak through GUI, chat, tab completion, logs visible to players, errors, or public API.
+- Community Goals and chapter progression are separate systems. Goals may unlock chapters, affect the Progress Tree/world border, and track contributors; Minecraft advancements do not do these things by default.
+- An advancement completion does not complete a Goal, and a Goal completion does not complete an advancement, unless a specific explicit integration is configured.
+- World-border expansion is monotonic. Normal advancement completion cannot shrink a border.
 - Physical Museum donations transfer the item; registration-only entries must never remove the player's item.
-- Death Protection is not Keep Inventory and must not add an automatic `/back` teleport. The player must return to the recovery location.
+- Death Protection is not Keep Inventory and must not add an automatic /back teleport. The player must return to the recovery location.
 - PvP damage between players is allowed only when both players have PvP enabled; state changes must not be exploitable during combat.
 - AFK state is centralized and reused by sleep, active-player scaling, and optional statistics.
-- `/msg`, `/r`, `/reply`, and the personal notebook are baseline QoL. Ignore is optional.
+- /msg, /r, /reply, and the personal notebook are baseline QoL. Ignore is optional.
 - Kits are optional and disabled by default.
 
 ## Engineering rules
@@ -28,8 +28,8 @@ These rules apply to Claude Code, other coding agents, and human contributors.
 - Runtime module lifecycle must clean up listeners, tasks, commands, services, GUI sessions, and resources.
 - Module dependencies must be declared and validated before enable/disable.
 - A module being disabled must not delete its persisted data.
-- Use stable IDs for Goals, Chapters, Unlocks, Events, Museum entries, and module identifiers.
-- Persist event/goal transitions transactionally or with an equivalent idempotent design.
+- Use stable IDs for Advancements, Chapters, Unlocks, Events, Museum entries, and module identifiers.
+- Persist event/advancement transitions transactionally or with an equivalent idempotent design.
 - Make event handlers idempotent where duplicate event delivery/recovery is possible.
 - Use UTC instants for stored event timestamps; convert to configured server timezone for display.
 - Keep config parsing/validation separate from runtime state.
@@ -56,8 +56,8 @@ These rules apply to Claude Code, other coding agents, and human contributors.
 
 ## Documentation rules
 
-- Update `docs/IMPLEMENTATION_STATUS.md` after each feature task.
-- Record significant architectural choices in `docs/decisions/` as ADRs.
+- Update docs/IMPLEMENTATION_STATUS.md after each feature task.
+- Record significant architectural choices in docs/decisions/ as ADRs.
 - Document new config options and defaults.
 - Add migration notes for persisted schema changes.
 - Do not copy PaperMC documentation into project-owned prose without attribution and license review.

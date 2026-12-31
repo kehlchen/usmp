@@ -5,17 +5,17 @@
 | Core | Yes | lifecycle, services, events, config, commands | none |
 | Persistence | Yes for durable features | repositories, migrations, transactions | Core |
 | Setup | Recommended | GUI/console setup | Core |
-| Progression | Optional product pillar | chapters, goal graph, state machine | Core, Persistence |
-| Goal Approval | Optional submodule | submissions and reviews | Progression |
-| Contributions | Optional submodule | contributor attribution | Progression |
-| Achievements | Optional | player milestones | Core, Persistence |
-| Unlock Engine | Optional | item/mechanic/dimension/QOL unlock adapters | Core; Progression integration optional |
-| World Border | Optional | per-world expansion | Core; Progression integration optional |
-| Progress Tree | Optional | blueprint-based spawn monument | Core; Progression integration optional |
+| Goals / Progression | Optional product pillar | community Goals, chapters, goal graph, state machine | Core, Persistence |
+| Goal Review | Optional submodule | manual Goal submissions, publication, and review decisions | Goals / Progression |
+| Goal Contributions | Optional submodule | contributor attribution for community Goals | Goals / Progression |
+| Minecraft Advancements | Optional | redesigned vanilla-style per-player advancement tree and XP-point rewards | Core, Persistence |
+| Unlock Engine | Optional | item/mechanic/dimension/QOL unlock adapters | Core; Advancements integration optional |
+| World Border | Optional | per-world expansion | Core; Advancements integration optional |
+| Progress Tree | Optional | blueprint-based spawn monument | Core; Advancements integration optional |
 | Museum | Optional | donations, registrations, tracker | Core, Persistence |
 | Starter Support | Optional | recurring donated starter packages | Core, Persistence |
 | Events | Optional | timed/region-bound events | Core, Persistence |
-| Dragon Challenge | Optional | configurable Ender Dragon encounter | Core, optional Progression integration |
+| Dragon Challenge | Optional | configurable Ender Dragon encounter | Core, optional Advancements integration |
 | Player Activity | Optional | AFK and active-player service | Core |
 | Sleep | Optional | active-player sleep quota | Core, Player Activity |
 | Death Protection | Optional | persistent protected death caches | Core, Persistence |

@@ -1,5 +1,16 @@
-# Chapters and Goal Tree
+# Chapters and Community Goal Tree
 
-Before work, read `CLAUDE.md`, `AGENTS.md`, relevant docs, and the relevant skill. Inspect repository state and existing code first. Verify Paper APIs against local Paper Javadocs/Paper Docs MCP. Keep scope limited. Add meaningful tests and documentation. Run focused tests and `./gradlew check`. Update `docs/IMPLEMENTATION_STATUS.md`. Commit only after checks pass using Conventional Commits. Never push or release without explicit approval. Do not mark stubs/TODOs as complete.
+Read docs/PRODUCT_SPEC.md and docs/PROGRESSION_DESIGN.md before making changes. This task concerns community Goals and chapter progression, not Minecraft advancements.
 
-Implement server-wide Chapters I Overworld, II Nether, III End, IV Quality of Life. Overworld is largest. New players inherit unlocked progression. Build prerequisite graph supporting ALL/ANY/N_OF_M/threshold. Keep chapter completion rules separate from node visibility. Require all Major and configured Minor thresholds. Provide query/GUI data APIs and durable history.
+Implement chapter evaluation and the community Goal dependency/tree model:
+- Chapter gates are satisfied by configured community Goals.
+- Preserve the existing Major/Minor/Optional/Secret Goal semantics and configured N-of-M behavior where specified.
+- Overworld is the largest chapter; Nether follows Overworld Mastery; End follows Nether Mastery.
+- Quality of Life is an independent optional branch configurable to unlock after End or progress independently.
+- New players inherit current shared chapter state without replaying completed community Goals.
+- Keep chapter completion, Goal prerequisites, and visual Progress Tree state as explicit but separate concepts.
+- Do not use Minecraft advancement completion as a chapter requirement.
+
+Add tests for required Goal gates, N-of-M rules, optional content, independent branches, newcomers, and graph validation. Keep this task bounded to community Goals and chapters; do not implement the Minecraft advancement tree here.
+
+Run ./gradlew check, update docs/IMPLEMENTATION_STATUS.md, and report exact outcomes. Never push, publish, or release without explicit approval.

@@ -1,5 +1,13 @@
-# Secret Goal Pools and Recurring Goals
+# Secret and Recurring Community Goals
 
-Before work, read `CLAUDE.md`, `AGENTS.md`, relevant docs, and the relevant skill. Inspect repository state and existing code first. Verify Paper APIs against local Paper Javadocs/Paper Docs MCP. Keep scope limited. Add meaningful tests and documentation. Run focused tests and `./gradlew check`. Update `docs/IMPLEMENTATION_STATUS.md`. Commit only after checks pass using Conventional Commits. Never push or release without explicit approval. Do not mark stubs/TODOs as complete.
+Read docs/PRODUCT_SPEC.md and docs/PROGRESSION_DESIGN.md before implementation. This task concerns community Goals and event instances, not Minecraft advancements.
 
-Implement per-chapter random secret pools with persisted draws without replacement, pool version, hidden-until-discovered state and configurable refill/count. Implement recurring goals with unique immutable instances, intervals, cooldowns, history, contributor records and optional border expansion. Inject clock and random source for deterministic tests.
+Implement secret and recurring Goal behavior according to the existing Goal design:
+- Secret Goals remain hidden until their configured discovery condition.
+- Recurring Goals use durable instances and preserve history.
+- Event schedules use UTC instants with configured timezone display.
+- Hidden Goal details must not leak through player-facing UI, commands, chat, or public APIs.
+- Recurring Goal completion may affect chapter/world-border progression only when explicitly configured.
+- Do not turn these Goal types into Minecraft advancement definitions.
+
+Test hidden-information safety, recurrence, time boundaries, restart behavior, unique instances, and history preservation. Run ./gradlew check, update docs/IMPLEMENTATION_STATUS.md, and report exact outcomes. Never push, publish, or release without explicit approval.
