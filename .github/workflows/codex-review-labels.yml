@@ -33,7 +33,7 @@ jobs:
             const issue_number =
               context.payload.pull_request?.number ??
               context.payload.issue?.number ??
-              context.payload.review?.pull_request_url?.match(/\\/pulls\\/(\\d+)$/)?.[1];
+              (context.payload.review?.pull_request_url?.split('/pulls/')[1] ?? '').split('/')[0];
 
             if (!issue_number) {
               core.info('No pull request number found; nothing to do.');
@@ -65,9 +65,13 @@ jobs:
             );
 
             if (summary) {
-              const match = summary.body.match(/codex-review-state:v1\\s+(\\{[^\\n]+\\})/);
-              if (match) {
+              const marker = 'codex-review-state:v1';
+              const markerIndex = summary.body.indexOf(marker);
+              const jsonStart = summary.body.indexOf('{', markerIndex + marker.length);
+              const jsonEnd = summary.body.indexOf('}', jsonStart);
+              if (jsonStart >= 0 && jsonEnd >= 0) {
                 try {
+                  const state = JSON.parse(summary.body.slice(jsonStart, jsonEnd + 1));
                   const state = JSON.parse(match[1]);
                   const review = state.code_review;
                   const security = state.security_review;
@@ -104,7 +108,7 @@ jobs:
                 if (/didn't find any major issues/i.test(receipt.body)) {
                   label = 'codex-approved';
                   reason = 'Codex reported no major issues.';
-                } else if (/codex-review-turn:[^\\n]+:findings/i.test(receipt.body)) {
+                } else if (receipt.body.includes(':findings')) {
                   label = 'codex-comment';
                   reason = 'Codex submitted review findings.';
                 }
