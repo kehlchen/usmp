@@ -18,6 +18,11 @@
     if (!response.ok) throw new Error(`GitHub API returned ${response.status} for ${path}`);
     return response.json();
   }
+  async function getText(path) {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`GitHub raw content returned ${response.status} for ${path}`);
+    return response.text();
+  }
   async function optional(path, fallback) { try { return await get(path); } catch { return fallback; } }
   function text(id, value) { $(id).textContent = value ?? "—"; }
   function link(url, label, meta) {
@@ -91,7 +96,7 @@
         optional(`${API}/contributors?per_page=100`,[]),
         optional(`${API}/releases?per_page=1`,[]),
         optional(`${API}/actions/runs?per_page=10`,{workflow_runs:[]}),
-        get(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${branch}/docs/FEATURE_CHECKLIST.md`),
+        getText(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${branch}/docs/FEATURE_CHECKLIST.md`),
         optional("./build-stats.json",{})
       ]);
       text("commits",buildStats.commitCount==null?"—":number(buildStats.commitCount));
