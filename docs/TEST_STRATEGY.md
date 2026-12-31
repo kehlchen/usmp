@@ -85,8 +85,8 @@ Before adding MockBukkit or another Paper mocking tool, verify its current suppo
 
 ## CI policy
 
-Every PR and push to main must pass the `build-and-test` workflow. It validates Bash syntax, compiles the Python hook/MCP server, parses publishing/project.json, then installs JDK 25 and Gradle 9.2.1 and runs `gradle clean check build`. The repository does not commit a Gradle wrapper; local setup generates one. Release jobs must build the JAR and attach test/build outputs. External Paper server integration tests may use a separate job if startup time or licensing constraints require it, but must be run before releases and for changes to high-risk systems.
+Every PR and push to main must pass the `Build and test` workflow. Its Linux job validates Bash syntax, compiles the Python hook/MCP server, parses `publishing/project.json`, then installs JDK 25 and Gradle 9.2.1 and runs `gradle clean check build`. Its Windows job parses `setup.ps1` with the Windows PowerShell parser. The repository does not commit a Gradle wrapper; local setup generates one. Release jobs must build the JAR and attach test/build outputs. External Paper server integration tests may use a separate job if startup time or licensing constraints require it, but must be run before releases and for changes to high-risk systems.
 
 ## Workspace baseline test
 
-`PluginDescriptorTest` is only a packaging/scaffold smoke test. It verifies that `plugin.yml` exists and points to the bootstrap entry point. It is not evidence that any Ultimate SMP feature has been implemented. Replace/extend it with real behavior tests as modules are developed.
+`PluginDescriptorTest` is only a packaging/scaffold smoke test. It verifies that `plugin.yml` is packaged and contains the expected plugin name, bootstrap main class, Gradle-generated project version, and configured Minecraft API version. It is not evidence that any Ultimate SMP gameplay feature has been implemented. Replace/extend it with real behavior tests as modules are developed.

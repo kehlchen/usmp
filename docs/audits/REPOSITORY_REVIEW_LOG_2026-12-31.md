@@ -30,6 +30,7 @@ This log records the repository-wide review work and every change prepared in th
 | AUD-12 | Low | .gitignore contained duplicate entries and did not consistently ignore local setup status. | Consolidate ignore rules and ignore docs/reference/SETUP_STATUS.md. | File content reviewed. |
 | AUD-13 | Low | Agent task board lacked focused tasks for datapack replacement and XP crash safety. | Add ADV-T03 and ADV-T04 with scope, dependencies, and acceptance criteria. | References checked against existing ADV IDs. |
 | AUD-14 | Low | Linux setup parsed the first line of `gradle --version`, which is not the version line in standard Gradle output, so a matching system Gradle was incorrectly rejected. | Parse the explicit `Gradle x.y.z` line with `awk` before comparing against the pinned version. | Static correction; the updated shell syntax and CI build are rerun on this branch. |
+| AUD-15 | Low | Test strategy documentation still described the descriptor test as checking only the bootstrap class and omitted the Windows PowerShell parser CI job. | Update the CI description and document the exact descriptor assertions. | Documentation cross-checked against the current Gradle test and workflow. |
 | AUD-14 | Low | Publishing metadata mislabeled the plugin project version as gradle_version. | Rename the field to project_version and add gradle_distribution_version=9.2.1; keep Minecraft API/game version facts explicit. | Updated JSON parsed and serialized successfully.
 | AUD-15 | Medium | First CI run compiled and packaged successfully but could not start JUnit because the JUnit Platform launcher was absent from the test runtime classpath. | Add junit-platform-launcher as testRuntimeOnly, version-managed by the existing JUnit BOM. | Follow-up CI run 52968798763 passed on commit 63abca3; build, check, unit tests, and packaging succeeded. |
 | AUD-16 | Low | Setup scripts accepted any system Gradle version even though the workspace/CI uses 9.2.1. | Use system Gradle only when its version is exactly 9.2.1; otherwise bootstrap the pinned local distribution. | Static review only; setup scripts still need OS-specific execution. |
@@ -48,7 +49,7 @@ This log records the repository-wide review work and every change prepared in th
 
 ### Product, architecture, and release documentation
 - README.md; DEVELOPMENT_CHECKLIST.md; CONTRIBUTING.md; CHANGELOG.md
-- docs/SETUP_MANUAL_STEPS.md; docs/IMPLEMENTATION_STATUS.md; docs/CONFIGURATION_DESIGN.md; docs/PRODUCT_SPEC.md; docs/TECHNICAL_ARCHITECTURE.md; docs/ROADMAP.md; docs/ADVANCEMENT_SYSTEM.md; docs/FEATURE_CHECKLIST.md
+- docs/SETUP_MANUAL_STEPS.md; docs/IMPLEMENTATION_STATUS.md; docs/CONFIGURATION_DESIGN.md; docs/PRODUCT_SPEC.md; docs/TECHNICAL_ARCHITECTURE.md; docs/ROADMAP.md; docs/ADVANCEMENT_SYSTEM.md; docs/FEATURE_CHECKLIST.md; docs/TEST_STRATEGY.md
 - docs/decisions/0002-paper-api-only.md; docs/decisions/0005-datapack-based-advancement-replacement.md; docs/integrations/MANAGED_DEPENDENCIES.md
 - publishing/.env.example; publishing/project.json; publishing/README.md; publishing/RELEASE_CHECKLIST.md
 
@@ -85,6 +86,7 @@ This log records the repository-wide review work and every change prepared in th
 - Current branch-head PR CI run (52969792950) passed on commit a6d68acb5fc4252f7c20c17d1e0a8d07eae35b3c.
 - Final Linux + Windows CI run (52970242060) passed on commit 8c537d1834e336db899ab3d6f7d005e02a1f462c. Linux build/test and Windows PowerShell parsing both succeeded.
 - Follow-up AUD-14 correction: the shell setup now extracts the explicit Gradle version line with `awk` rather than reading the banner's first line. CI is rerunning on the correction commit.
+- AUD-15 documentation correction: TEST_STRATEGY.md now matches the actual descriptor test and includes the Windows PowerShell parser job.
 - Added a Windows CI job that parses setup.ps1 with the Windows PowerShell parser. Both jobs passed in PR workflow run 52970242060 on commit 8c537d1834e336db899ab3d6f7d005e02a1f462c.
 
 ## Remaining open risks
