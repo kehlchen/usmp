@@ -12,24 +12,20 @@ This is a dependency-aware roadmap, not a promise that every optional feature be
 - [ ] Logging, diagnostics, health report
 - [ ] Setup wizard (GUI + console)
 
-## Advancement engine
+## Minecraft advancement redesign
 
-- [ ] Versioned advancement definitions, stable namespaced IDs, and publication validation
-- [ ] PLAYER / SERVER scopes with separate progress identity
-- [ ] Typed criteria engine: FLAG, COUNTER, THRESHOLD, SET_MEMBERSHIP, MANUAL
-- [ ] Trigger registry and event-driven Paper adapters
-- [ ] ALL / ANY / N_OF_M criterion and prerequisite rules
-- [ ] DAG validation, visibility, and advancement query model
-- [ ] Persistence schema, migrations, completion ledger, and idempotency
-- [ ] Personal advancement progress and rewards
-- [ ] Shared server advancements and contributor attribution
-- [ ] Chapter requirements using required IDs and N-of-M quota groups
-- [ ] Manual submissions, review, and audit history
-- [ ] Secret pools, event instances, and repeatable advancement instances
-- [ ] Reward ledger, claim inbox, and safe delivery
-- [ ] Custom /advancements GUI, categories, search, localization, and notifications
-- [ ] Admin preview/publish workflow and legacy Goal migration
-- [ ] Worldborder and Progress Tree integration through durable completion events
+- [ ] Inventory all vanilla advancement IDs and create a replacement/omission coverage matrix
+- [ ] Define data-driven advancement schema compatible with vanilla criteria/requirements
+- [ ] Build redesigned tabs/tree, parent-child relationships, task/goal/challenge frames
+- [ ] Implement event-driven trigger adapters for blocks, items, entities, exploration, combat, and statistics
+- [ ] Persist per-player criterion progress and completion
+- [ ] Award vanilla XP points exactly once per completed advancement
+- [ ] Ensure there are no item, money, rank, skill-point, custom-level, or other rewards
+- [ ] Replace/hide default vanilla advancement content without breaking vanilla gameplay
+- [ ] Add hidden advancements, localization, toasts, and optional chat announcements
+- [ ] Add atomic definition validation/reload and admin preview
+- [ ] Test third-party advancement compatibility on the supported Paper version
+- [ ] Real Paper/client tests for the final visible advancement experience
 
 ## Chapter content
 

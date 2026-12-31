@@ -1,24 +1,21 @@
 ---
-name: advancement-system-design
-description: Use for Ultimate SMP advancement definitions, personal/server scopes, criteria, prerequisite graphs, chapters, contributor attribution, secret content, repeatable instances, rewards, and completion logic.
+name: minecraft-advancement-design
+description: Use for Ultimate SMP's redesigned vanilla-style Minecraft advancement tree, criteria, player progress, XP-point-only rewards, replacement behavior, and compatibility.
 ---
 
-# Advancement system invariants
+# Minecraft advancement invariants
 
-- Read docs/ADVANCEMENT_SYSTEM.md; it is the authoritative specification.
-- PLAYER progress is keyed by UUID. SERVER progress is global.
-- Server completion and personal contributor credit are separate records.
-- Only SERVER advancements can satisfy chapter requirements.
-- Required chapter advancements are ALL; quota groups use explicit N_OF_M thresholds.
-- Personal advancements never block server chapter completion.
-- Scope, presentation kind, visibility, repeat policy, and chapter role are independent properties.
-- Criteria use registered typed triggers and validated predicates; never execute arbitrary definition code.
-- Support ALL / ANY / N_OF_M rules and validate missing references, incompatible scopes, duplicates, and cycles.
-- Hidden content must not leak through any player-facing surface or public endpoint.
-- Manual submissions require approval; self-approval is denied by default.
-- Completion and reward grants are idempotent and durable.
-- Contributors must qualify; do not grant contributor rewards to every online player.
-- New players inherit shared progress but not false contributor credit.
-- Repeatable/event runs have unique immutable instance IDs and preserve history.
-- Dynamic target values are computed at instance activation and frozen.
-- Definition edits and migrations must preserve earned progress.
+- Read docs/ADVANCEMENT_SYSTEM.md; it is authoritative for the Minecraft advancement system.
+- These are vanilla-style personal Minecraft advancements, not community Goals.
+- Replace the default vanilla advancement content in the player-facing experience without breaking vanilla gameplay.
+- Track progress per player UUID; there is no global SERVER advancement scope.
+- Use parent/child trees, criteria, requirements, task/goal/challenge frames, hidden discoveries, and localized descriptions.
+- Award vanilla Minecraft XP points only, once per player per advancement.
+- Do not grant items, money, permissions, ranks, skill points, custom levels, or other rewards.
+- Vanilla XP points naturally affect the vanilla XP bar; do not add a separate leveling system.
+- Use event-driven typed triggers and validate definitions before activation.
+- Preserve progress across restarts/reloads and migrate criterion IDs explicitly when definitions change.
+- Hidden content must not leak through any player-facing surface.
+- Keep third-party advancement compatibility explicit and test against the supported Paper/client versions.
+- Community Goals, chapter progression, contributor attribution, and world-border/Progress Tree effects remain separate.
+- Never implicitly couple Minecraft advancement completion to community Goal completion.

@@ -1,19 +1,16 @@
-# Chapters and Advancement Tree
+# Chapters and Community Goal Tree
 
-Read docs/ADVANCEMENT_SYSTEM.md before making changes. Inspect the current domain APIs and implementation status; do not duplicate or reintroduce the old Goal model.
+Read docs/PRODUCT_SPEC.md and docs/PROGRESSION_DESIGN.md before making changes. This task concerns community Goals and chapter progression, not Minecraft advancements.
 
-Implement chapter evaluation and tree availability as separate services:
-
-- Chapters consume SERVER advancements only.
-- Each chapter has stable IDs, activation rules, required advancement IDs, and N_OF_M quota groups.
-- All required IDs must complete; every quota group must meet its threshold.
-- Reject duplicate quota membership, missing advancement IDs, personal-scope references, and impossible thresholds.
+Implement chapter evaluation and the community Goal dependency/tree model:
+- Chapter gates are satisfied by configured community Goals.
+- Preserve the existing Major/Minor/Optional/Secret Goal semantics and configured N-of-M behavior where specified.
 - Overworld is the largest chapter; Nether follows Overworld Mastery; End follows Nether Mastery.
 - Quality of Life is an independent optional branch configurable to unlock after End or progress independently.
-- New players inherit current shared chapter state without receiving false personal contributor credit.
-- The advancement dependency graph supports ALL / ANY / N_OF_M and is validated independently of chapter completion.
-- A disabled advancement must be handled by an explicit publication policy; never silently alter a quota denominator.
+- New players inherit current shared chapter state without replaying completed community Goals.
+- Keep chapter completion, Goal prerequisites, and visual Progress Tree state as explicit but separate concepts.
+- Do not use Minecraft advancement completion as a chapter requirement.
 
-Expose immutable query data for future GUIs and web views. Add pure tests for activation, required gates, N-of-M groups, independent branches, newcomers, disabled definitions, and graph/chapter separation. Keep this task bounded to chapter and graph integration; do not implement GUI presentation here.
+Add tests for required Goal gates, N-of-M rules, optional content, independent branches, newcomers, and graph validation. Keep this task bounded to community Goals and chapters; do not implement the Minecraft advancement tree here.
 
 Run ./gradlew check, update docs/IMPLEMENTATION_STATUS.md, and report exact outcomes. Never push, publish, or release without explicit approval.

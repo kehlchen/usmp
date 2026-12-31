@@ -3,22 +3,17 @@
 ## Product rules
 
 - The server-wide progression is shared. A new player inherits already unlocked chapters and does not replay completed community requirements.
-- Read docs/ADVANCEMENT_SYSTEM.md before changing advancement, chapter, contribution, achievement, or reward behavior.
-- PLAYER advancements are per UUID. SERVER advancements have one global progress record.
-- Server completion, contributor attribution, personal achievements, and reward grants are distinct concepts.
-- Only SERVER advancements may be referenced by chapter requirements.
-- Chapter completion requires every required advancement and every configured N-of-M quota group to complete.
-- Personal advancements never block a shared chapter.
-- Advancement scope, kind, visibility, repeat policy, and chapter role are independent properties.
-- Criteria use registered typed triggers and validated predicates; never evaluate arbitrary code from configuration.
-- Hidden advancements must not leak through GUI, chat, tab completion, logs, errors, or public API.
-- Automatic server advancements grant contributor achievements only to qualifying players, not every online player.
-- Manual submissions require approval by a permission holder; submitters must not approve their own submission by default.
-- Admin-created/edited advancement definitions require validation and publication approval before affecting live progression unless explicitly configured otherwise.
-- Repeatable/event instances have unique immutable IDs and retain previous history.
-- Completion and reward grants must be idempotent and transactional/recoverable.
-- A completed server advancement does not grant late joiners retroactive contributor credit.
-- A completion may trigger configured unlocks, tree visuals, history, rewards, and world-border expansion.
+- Read docs/ADVANCEMENT_SYSTEM.md before changing Minecraft advancement behavior.
+- Minecraft advancements are vanilla-style personal milestones, completely redesigned for Ultimate SMP; they are not community Goals.
+- Minecraft advancement progress is per player UUID. There is no global SERVER advancement scope in this system.
+- Minecraft advancement completion grants vanilla XP points only, once per player per advancement.
+- Do not add item, money, permission, rank, skill-point, custom-level, or other advancement rewards.
+- Vanilla XP points naturally contribute to the vanilla XP bar; do not build a separate level system.
+- The default vanilla advancement content must be replaced in the player-facing experience without breaking vanilla gameplay or unrelated third-party advancements.
+- Advancement criteria are event-driven and definitions are validated before activation; never execute arbitrary code from configuration.
+- Hidden advancements must not leak through GUI, chat, tab completion, logs visible to players, errors, or public API.
+- Community Goals and chapter progression are separate systems. Goals may unlock chapters, affect the Progress Tree/world border, and track contributors; Minecraft advancements do not do these things by default.
+- An advancement completion does not complete a Goal, and a Goal completion does not complete an advancement, unless a specific explicit integration is configured.
 - World-border expansion is monotonic. Normal advancement completion cannot shrink a border.
 - Physical Museum donations transfer the item; registration-only entries must never remove the player's item.
 - Death Protection is not Keep Inventory and must not add an automatic /back teleport. The player must return to the recovery location.

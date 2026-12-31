@@ -1,51 +1,32 @@
 # Progression Design
 
-The authoritative specification is now [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md). This page summarizes the chapter and shared-progression rules only.
+Ultimate SMP has two separate progression systems. They must not be conflated.
 
-## Separate systems
+## 1. Community Goals and Chapters
 
-Ultimate SMP distinguishes three things:
+Goals are the shared SMP progression system. They represent community projects, milestones, collections, and server-wide accomplishments. Goals drive chapter progression, the Progress Tree, configured world-border expansion, community history, and contribution tracking.
 
-- **Personal advancements:** player-owned discoveries and challenges; each UUID progresses independently.
-- **Server advancements:** shared community milestones; one global progress record, with contributor attribution stored separately.
-- **Chapter progression:** server-only gates that decide which major phase of the SMP is available.
-
-A player's personal advancements never block a shared chapter. A server advancement can show as completed to everyone while only verified contributors receive personal contributor badges or rewards.
-
-## Chapter flow
+Chapter flow:
 
 Overworld → Nether → End
 
-Quality of Life is an independent optional branch. It can be configured to unlock after End or progress independently. The Overworld is intentionally the largest chapter.
+Quality of Life is an optional independent branch. The Overworld is intentionally the largest chapter.
 
-## Chapter completion formula
+New players inherit the current shared chapter state. They do not need to replay already completed community Goals.
 
-A chapter completes when:
+## 2. Minecraft Advancements
 
-1. Every configured required SERVER advancement is complete.
-2. Every configured quota group reaches its N-of-M threshold.
-3. Any explicit final milestone/manual approval is complete.
-4. No required advancement is pending review, expired, or otherwise incomplete.
+Minecraft advancements are the familiar vanilla-style personal advancement tree, completely redesigned for Ultimate SMP. They are not Goals and do not control chapter progression.
 
-Optional content does not block chapter completion. Personal advancements never count toward chapter requirements. Quota groups must not count an advancement twice.
+- Replace the default vanilla advancement content in the player-facing experience.
+- Use a curated tree with parent/child relationships, criteria, requirements, hidden discoveries, task/goal/challenge frames, and localized descriptions.
+- Track completion separately for each player UUID.
+- Grant vanilla Minecraft XP points only.
+- Do not grant items, money, permissions, ranks, skill points, custom levels, or other rewards.
+- XP is paid once per player per advancement, including across reloads and restarts.
 
-## Graph rules
+See [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md) for the full implementation specification.
 
-- Stable namespaced IDs; definitions are versioned.
-- Validate missing references, duplicate IDs, self-dependencies, incompatible scopes, and cycles before publishing.
-- Support ALL, ANY, and N_OF_M criteria and prerequisite rules.
-- Keep tree visibility separate from unlock state.
-- Keep prerequisite availability separate from chapter completion.
-- Graph edits must be audited and must not erase completed progress.
+## 3. Integration boundary
 
-## Completion and reliability
-
-Completion is idempotent. Persist the transition before notifying dependent modules. Reward grants, contributor records, chapter recalculation, history, GUI notifications, and optional world-border/tree effects must be retry-safe.
-
-Dynamic target values are optional and are resolved/frozen when an instance activates. Repeatable/event content gets a new immutable instance ID per run. Previous progress and contributor history must never be overwritten.
-
-## Contributor fairness
-
-Server completion is not proof that every player contributed. Track qualified contributions or reviewer-verified contributors separately. New players inherit the shared chapter state but do not receive retroactive contributor credit.
-
-For criterion, reward, persistence, visibility, migration, and testing requirements, see [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md).
+An advancement completion does not complete a Goal. A Goal completion does not complete an advancement. Explicit, separately configured trigger integrations may connect them, but no implicit coupling is allowed.

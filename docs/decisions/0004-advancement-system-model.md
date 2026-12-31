@@ -1,37 +1,25 @@
-# ADR 0004 – Separate Personal and Server Advancements
+# ADR 0004 – Separate Minecraft Advancements from Community Goals
 
 - Status: Accepted
 - Date: 2026-12-31
 
 ## Context
 
-The initial progression design used Goals for community milestones and Achievements for personal rewards, while chapter requirements, secret content, recurring instances, and player-specific progress were described in overlapping terms. This made it too easy to confuse shared server completion with individual contribution and made the model harder to extend consistently.
+The term “advancement” was incorrectly used for Ultimate SMP community Goals. In Minecraft, advancements are the vanilla-style personal milestone tree shown in the Advancements screen. Ultimate SMP also has a separate community Goal and chapter progression system.
 
 ## Decision
 
-Use one versioned Advancement Definition model with independent properties for:
+Keep two independent systems:
 
-- Scope: PLAYER or SERVER.
-- Presentation kind: STANDARD, CHALLENGE, SECRET, or EVENT.
-- Visibility: VISIBLE, HIDDEN_UNTIL_DISCOVERED, or OBSCURED.
-- Repeat policy: ONCE, REPEATABLE, or INSTANCE.
-- Criteria completion rule and prerequisite graph.
-- Optional chapter-requirement membership for SERVER scope only.
+1. **Minecraft advancements:** replace the default vanilla advancement content with a curated, data-driven, vanilla-style tree. Track progress per player UUID. Support criteria, parent/child relationships, task/goal/challenge frames, hidden discoveries, and localization. Completion grants vanilla XP points only, exactly once. No items, money, ranks, skill points, custom levels, or other rewards.
+2. **Community Goals:** retain the separate Ultimate SMP Goal system for shared community projects, chapter gates, contributor attribution, Progress Tree, world-border progression, and related server-wide features.
 
-PLAYER progress is stored per UUID. SERVER progress is global. Contributor evidence and per-player reward grants are separate records and must not be inferred from global completion.
-
-Chapters evaluate only SERVER advancements through required IDs and N-of-M quota groups. Personal advancements never block chapter completion. The plugin presents its own advancement GUI and does not replace vanilla advancements.
+There is no global SERVER scope in the Minecraft advancement system. A Minecraft advancement does not complete a community Goal, and a Goal does not complete a Minecraft advancement, unless an explicit integration is configured.
 
 ## Consequences
 
-- Existing Goal language becomes a compatibility/migration concern rather than the primary domain model.
-- The system needs separate personal progress, server progress, contributor, completion, and reward ledgers.
-- Completion side effects must be idempotent and recoverable.
-- Graph and chapter validation must run before publishing definitions.
-- The implementation remains a modular Paper plugin feature and must follow the existing persistence/threading rules.
-
-## Alternatives considered
-
-- Keep Goal and Achievement as separate unrelated engines: rejected because criteria, visibility, repeatability, and reward semantics would be duplicated.
-- Treat every player as having completed a server advancement: rejected because it creates false personal contribution and reward claims.
-- Replace vanilla Minecraft advancements: rejected because it would conflict with player expectations and other server content.
+- The advancement specification describes the vanilla-style Minecraft advancement tree only.
+- Goal engine, chapter, and contributor prompts remain about community Goals.
+- XP reward delivery must be idempotent and persisted per player/advancement.
+- The default vanilla advancement experience must be replaced without breaking vanilla gameplay or unrelated third-party advancements.
+- The exact supported Paper/client behavior must be integration-tested before claiming full vanilla replacement.

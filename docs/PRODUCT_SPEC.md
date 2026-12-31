@@ -24,25 +24,13 @@ Unlocked by Nether Mastery. Focus: Stronghold preparation, a difficult community
 
 A separate progression chapter for community-unlocked convenience and personalization. It may unlock packages such as personal utilities, inventory convenience, teleportation, advanced utilities, and cosmetics. Basic messaging, personal stats/progression visibility, and the personal notebook are available from the beginning. Server owners may disable QOL progression and enable modules directly.
 
-## Advancement system
+## Minecraft advancements
 
-The complete technical and gameplay specification lives in [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md). Ultimate SMP uses one data-driven advancement engine with independent scope, presentation kind, visibility, repeat policy, and chapter role.
-
-- PLAYER advancements track each player's discoveries, skills, collections, and challenges independently.
-- SERVER advancements track shared community milestones once for the whole server.
-- Contributor records and personal achievement/reward grants are separate from server completion. Only verified contributors receive contributor credit by default.
-- Typed, event-driven criteria support thresholds, counters, unique sets, manual review, and plugin-domain events. No arbitrary code runs from definitions.
-- Advancement prerequisites form a validated DAG with ALL, ANY, and N_OF_M rules. Tree visibility is separate from unlock state.
-- Only SERVER advancements can satisfy chapter requirements. Chapters use required advancements plus explicit N-of-M quota groups; personal advancements never block a chapter.
-- Secret, event, and repeatable content share the same model and use hidden visibility rules or immutable run instances rather than separate engines.
-- Rewards use allow-listed adapters and idempotent grants. Offline or full-inventory item rewards remain in a durable claim inbox; arbitrary console-command rewards are prohibited.
-- Players use a custom /advancements GUI for personal progress, community progress, categories, criteria, prerequisites, and reward previews. Vanilla Minecraft advancements are not replaced.
-- Manual submissions require approval, self-approval is denied by default, and administrative definition changes are validated/audited before publication.
-- Dynamic targets are optional and frozen when an instance activates.
+The vanilla-style Minecraft advancement tree is completely redesigned for Ultimate SMP and is separate from community Goals and chapter progression. It uses familiar criteria, parent/child trees, hidden discoveries, task/goal/challenge frames, and localized descriptions. Completion grants vanilla XP points only: no items, money, ranks, skill points, custom levels, or other rewards. Progress is tracked per player UUID and XP is granted once. See [ADVANCEMENT_SYSTEM.md](ADVANCEMENT_SYSTEM.md).
 
 ## World borders
 
-A configured SERVER advancement completion can expand configured world borders. Each world/dimension has an independent center and diameter. Expansion is monotonic and persisted. Major/Minor/Optional/Secret/Recurring contributions can use separate configured increments. Recurring goals must explicitly opt in to border expansion to avoid infinite accidental growth. Display the expansion and record it in history.
+A configured community Goal completion can expand configured world borders. Each world/dimension has an independent center and diameter. Expansion is monotonic and persisted. Major/Minor/Optional/Secret/Recurring contributions can use separate configured increments. Recurring Goals must explicitly opt in to border expansion to avoid infinite accidental growth. Display the expansion and record it in history.
 
 ## Community Progress Tree
 

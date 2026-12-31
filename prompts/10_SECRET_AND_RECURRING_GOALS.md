@@ -1,16 +1,13 @@
-# Secret, Event, and Repeatable Advancements
+# Secret and Recurring Community Goals
 
-Read docs/ADVANCEMENT_SYSTEM.md and inspect the current advancement/persistence APIs before implementation.
+Read docs/PRODUCT_SPEC.md and docs/PROGRESSION_DESIGN.md before implementation. This task concerns community Goals and event instances, not Minecraft advancements.
 
-Implement the following as advancement definition properties and immutable instances, not as separate parallel engines:
+Implement secret and recurring Goal behavior according to the existing Goal design:
+- Secret Goals remain hidden until their configured discovery condition.
+- Recurring Goals use durable instances and preserve history.
+- Event schedules use UTC instants with configured timezone display.
+- Hidden Goal details must not leak through player-facing UI, commands, chat, or public APIs.
+- Recurring Goal completion may affect chapter/world-border progression only when explicitly configured.
+- Do not turn these Goal types into Minecraft advancement definitions.
 
-- Secret definitions with persisted draw pools, no replacement until configured refill, pool version, selected ID, and discovery state.
-- Hidden-until-discovered and obscured visibility that never leaks names, icons, descriptions, criteria, reward details, or exact secret counts through GUI, chat, tab completion, logs, errors, or public API.
-- Event definitions whose scheduled runs have immutable instance IDs, UTC start/end instants, configured timezone display, eligibility windows, optional region/participants, and instance-specific expiration.
-- Repeatable definitions where every run has a new immutable instance ID, cooldown, recurrence policy, maximum run count, and independent progress/contributors/reward grants.
-- Dynamic targets, when enabled, resolve at instance activation and persist both resolved target and scaling inputs.
-- Recurring/event advancements do not block permanent chapter progression or expand world borders unless explicitly configured.
-
-Inject clock and random sources for deterministic tests. Test pool restart/replay behavior, no-replacement guarantees, visibility leakage, event boundary/timezone behavior, cooldowns, unique instances, and history preservation.
-
-Do not add a separate Goal subsystem. Run ./gradlew check, update docs/IMPLEMENTATION_STATUS.md, and report exact outcomes. Never push, publish, or release without explicit approval.
+Test hidden-information safety, recurrence, time boundaries, restart behavior, unique instances, and history preservation. Run ./gradlew check, update docs/IMPLEMENTATION_STATUS.md, and report exact outcomes. Never push, publish, or release without explicit approval.

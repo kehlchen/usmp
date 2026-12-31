@@ -5,10 +5,10 @@
 | Core | Yes | lifecycle, services, events, config, commands | none |
 | Persistence | Yes for durable features | repositories, migrations, transactions | Core |
 | Setup | Recommended | GUI/console setup | Core |
-| Progression | Optional product pillar | chapters, goal graph, state machine | Core, Persistence |
-| Advancement Review | Optional submodule | manual submissions, publication, and review decisions | Advancements |
-| Contributions | Optional submodule | contributor attribution for SERVER advancements | Advancements |
-| Personal Rewards | Optional | player badges, achievement grants, and reward ledger | Core, Persistence; Advancements optional |
+| Goals / Progression | Optional product pillar | community Goals, chapters, goal graph, state machine | Core, Persistence |
+| Goal Review | Optional submodule | manual Goal submissions, publication, and review decisions | Goals / Progression |
+| Goal Contributions | Optional submodule | contributor attribution for community Goals | Goals / Progression |
+| Minecraft Advancements | Optional | redesigned vanilla-style per-player advancement tree and XP-point rewards | Core, Persistence |
 | Unlock Engine | Optional | item/mechanic/dimension/QOL unlock adapters | Core; Advancements integration optional |
 | World Border | Optional | per-world expansion | Core; Advancements integration optional |
 | Progress Tree | Optional | blueprint-based spawn monument | Core; Advancements integration optional |
