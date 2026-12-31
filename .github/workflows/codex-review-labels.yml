@@ -5,6 +5,8 @@ on:
     types: [opened, reopened, synchronize, ready_for_review]
   issue_comment:
     types: [created, edited]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
 
 # This workflow only reads PR metadata and updates labels. It never checks out
 # or executes code from the pull request.
@@ -32,7 +34,7 @@ jobs:
         )
       ) &&
       (
-        github.event_name != 'pull_request' ||
+        github.event_name == 'issue_comment' ||
         github.event.pull_request.head.repo.full_name == github.repository
       )
     runs-on: ubuntu-latest
@@ -55,34 +57,58 @@ jobs:
               return;
             }
 
-            // Codex writes its live review state to a summary issue comment.
-            // It can also submit a separate review receipt, so inspect both
-            // sources to keep the fallback path reliable.
-            const [{ data: comments }, { data: reviews }, { data: pullRequest }] = await Promise.all([
-              github.rest.issues.listComments({
+            // Fetch complete histories. A hard-coded first page can silently
+            // miss the newest review after a PR accumulates many comments.
+            const [comments, reviews, pullRequest] = await Promise.all([
+              github.paginate(github.rest.issues.listComments, {
                 owner, repo, issue_number: issueNumber, per_page: 100
               }),
-              github.rest.pulls.listReviews({
+              github.paginate(github.rest.pulls.listReviews, {
                 owner, repo, pull_number: issueNumber, per_page: 100
               }),
-              github.rest.pulls.get({
-                owner, repo, pull_number: issueNumber
-              })
+              github.rest.pulls.get({ owner, repo, pull_number: issueNumber })
+                .then(response => response.data)
             ]);
             const currentHeadSha = pullRequest.head.sha;
 
-            const newestFirst = (items) => items.sort((a, b) =>
-              new Date(b.updated_at || b.submitted_at || b.created_at) -
-              new Date(a.updated_at || a.submitted_at || a.created_at)
+            const timestampOf = item => Date.parse(
+              item.updated_at || item.submitted_at || item.created_at || 0
+            );
+            const newestFirst = items => items.sort(
+              (a, b) => timestampOf(b) - timestampOf(a)
             );
 
+            const isCodexRequest = body => {
+              const normalized = String(body || '').toLowerCase();
+              return normalized.includes('@codex review') ||
+                normalized.includes('@codex security review');
+            };
+
             const codexComments = newestFirst(comments.filter(comment =>
-              comment.user?.login === codexLogin && typeof comment.body === 'string'
+              comment.user?.login === codexLogin &&
+              typeof comment.body === 'string'
             ));
 
             const codexReviews = newestFirst(reviews.filter(review =>
-              review.user?.login === codexLogin && typeof review.body === 'string'
+              review.user?.login === codexLogin &&
+              review.state !== 'DISMISSED' &&
+              typeof review.body === 'string'
             ));
+
+            // A new manual request invalidates earlier results for the same
+            // commit until Codex publishes a newer running/completed state.
+            const manualRequests = comments.filter(comment =>
+              comment.user?.login !== codexLogin &&
+              isCodexRequest(comment.body)
+            );
+            const latestManualRequestAt = manualRequests.reduce(
+              (latest, comment) => Math.max(latest, timestampOf(comment)),
+              0
+            );
+            const manualRequestJustArrived =
+              context.eventName === 'issue_comment' &&
+              context.payload.comment?.user?.login !== codexLogin &&
+              isCodexRequest(context.payload.comment?.body);
 
             function parseReviewState(body) {
               const marker = 'codex-review-state:v1';
@@ -125,87 +151,137 @@ jobs:
               return null;
             }
 
-            let label = 'codex-waiting';
-            let reason = 'No completed Codex review state is available yet.';
+            function reviewedCommitOf(item) {
+              const marker = '**Reviewed commit:** `';
+              const markerIndex = item.body.indexOf(marker);
+              if (markerIndex >= 0) {
+                const commitStart = markerIndex + marker.length;
+                const commitEnd = item.body.indexOf('`', commitStart);
+                if (commitEnd > commitStart) {
+                  return item.body.slice(commitStart, commitEnd);
+                }
+              }
+
+              // Formal PR reviews already carry the exact commit SHA even
+              // when the connector changes its receipt text format.
+              return item.commit_id || null;
+            }
+
+            const candidates = [];
 
             const summary = codexComments.find(comment =>
               comment.body.includes('codex-pull-request-review-summary') &&
               comment.body.includes('codex-review-state:v1')
             );
 
-            let state = null;
             if (summary) {
               try {
-                state = parseReviewState(summary.body);
+                const state = parseReviewState(summary.body);
+                if (state?.code_review?.commit_sha === currentHeadSha &&
+                    timestampOf(summary) > latestManualRequestAt) {
+                  candidates.push({
+                    kind: 'summary',
+                    timestamp: timestampOf(summary),
+                    state
+                  });
+                }
               } catch (error) {
-                core.warning(`Could not parse Codex review state: ${error.message}`);
+                core.warning('Could not parse Codex review state: ' + error.message);
               }
             }
 
-            const summaryMatchesCurrentHead =
-              state?.code_review?.commit_sha === currentHeadSha;
-
-            if (state && summaryMatchesCurrentHead) {
-              const reports = [state.code_review, state.security_review]
-                .filter(item => item && typeof item.status === 'string');
-
-              const hasUnresolvedFindings = reports.some(item =>
-                item.has_unresolved_findings === true ||
-                (item.has_unresolved_findings == null && item.has_any_findings === true)
+            // Codex can publish a formal PR review without creating/updating
+            // an issue comment. Listen for pull_request_review and treat its
+            // receipt as an equally valid source for this exact head commit.
+            const reviewArtifacts = [...codexComments, ...codexReviews];
+            for (const item of reviewArtifacts) {
+              const body = item.body;
+              const hasReceipt = body.includes('codex-review-receipt:v1');
+              const hasFindingsMarker = body.includes(':findings -->') ||
+                body.includes('codex-code-review-finding:v1');
+              const hasCleanResult = body.toLowerCase().includes(
+                "didn't find any major issues"
               );
 
-              const allCompleted = reports.length > 0 &&
-                reports.every(item => item.status === 'completed');
-
-              const findingsStateKnown = reports.every(item =>
-                item.has_unresolved_findings === false ||
-                item.has_any_findings === false
-              );
-
-              if (hasUnresolvedFindings) {
-                label = 'codex-comment';
-                reason = 'Codex reported findings that are still unresolved.';
-              } else if (allCompleted && findingsStateKnown) {
-                label = 'codex-approved';
-                reason = 'All reported Codex reviews completed without unresolved findings.';
-              } else {
-                reason = 'Codex review is running or its final findings state is not known yet.';
-              }
-            } else {
-              if (state && !summaryMatchesCurrentHead) {
-                core.info('The latest Codex summary targets an older commit; keeping the waiting label.');
+              if (!hasReceipt && !hasFindingsMarker && !hasCleanResult) {
+                continue;
               }
 
-              // Older Codex review receipts are stored as PR reviews rather
-              // than issue comments. Accept a receipt only for the current
-              // head commit so an old finding cannot label a newer commit.
-              const receipts = newestFirst([
-                ...codexComments,
-                ...codexReviews
-              ].filter(item => item.body.includes('codex-review-receipt:v1')));
+              const reviewedCommit = reviewedCommitOf(item);
+              if (!reviewedCommit ||
+                  !/^[0-9a-f]{7,40}$/i.test(reviewedCommit) ||
+                  !currentHeadSha.toLowerCase().startsWith(reviewedCommit.toLowerCase())) {
+                continue;
+              }
 
-              const receipt = receipts.find(item => {
-                const marker = '**Reviewed commit:** `';
-                const markerIndex = item.body.indexOf(marker);
-                if (markerIndex < 0) return false;
+              const timestamp = timestampOf(item);
+              if (timestamp <= latestManualRequestAt) {
+                continue;
+              }
 
-                const commitStart = markerIndex + marker.length;
-                const commitEnd = item.body.indexOf('`', commitStart);
-                if (commitEnd < 0) return false;
-
-                const reviewedCommit = item.body.slice(commitStart, commitEnd);
-                return /^[0-9a-f]{7,40}$/i.test(reviewedCommit) &&
-                  currentHeadSha.startsWith(reviewedCommit);
+              candidates.push({
+                kind: 'receipt',
+                timestamp,
+                body,
+                hasFindingsMarker,
+                hasCleanResult
               });
+            }
 
-              if (receipt) {
-                if (receipt.body.includes(':findings -->')) {
+            // Use the newest state for this head. This lets a completed formal
+            // review supersede an older "running" summary, while a later
+            // summary edit can still supersede an earlier receipt.
+            candidates.sort((a, b) =>
+              b.timestamp - a.timestamp ||
+              (a.kind === 'summary' ? -1 : 1)
+            );
+
+            let label = 'codex-waiting';
+            let reason = 'No completed Codex review state is available for the current commit.';
+
+            if (manualRequestJustArrived) {
+              reason = 'A new @codex review request was posted; waiting for its result.';
+            } else if (candidates.length > 0) {
+              const latest = candidates[0];
+
+              if (latest.kind === 'summary') {
+                const reports = [
+                  latest.state.code_review,
+                  latest.state.security_review
+                ].filter(item => item && typeof item.status === 'string');
+
+                const hasUnresolvedFindings = reports.some(item =>
+                  item.has_unresolved_findings === true ||
+                  (typeof item.has_unresolved_findings !== 'boolean' &&
+                    item.has_any_findings === true)
+                );
+
+                const allCompleted = reports.length > 0 &&
+                  reports.every(item => item.status === 'completed');
+
+                const findingsStateKnown = reports.length > 0 &&
+                  reports.every(item =>
+                    typeof item.has_unresolved_findings === 'boolean' ||
+                    typeof item.has_any_findings === 'boolean'
+                  );
+
+                if (hasUnresolvedFindings) {
                   label = 'codex-comment';
-                  reason = 'Codex submitted a review receipt containing findings for the current commit.';
-                } else if (receipt.body.toLowerCase().includes("didn't find any major issues")) {
+                  reason = 'Codex reported findings that are still unresolved.';
+                } else if (allCompleted && findingsStateKnown) {
                   label = 'codex-approved';
-                  reason = 'Codex reported no major issues for the current commit.';
+                  reason = 'All reported Codex reviews completed without unresolved findings.';
+                } else {
+                  reason = 'Codex review is running or its final findings state is not known yet.';
                 }
+              } else if (latest.hasFindingsMarker) {
+                label = 'codex-comment';
+                reason = 'Codex submitted a review receipt containing findings for the current commit.';
+              } else if (latest.hasCleanResult) {
+                label = 'codex-approved';
+                reason = 'Codex reported no major issues for the current commit.';
+              } else {
+                reason = 'Codex receipt found, but it does not contain a conclusive result.';
               }
             }
 
@@ -232,7 +308,9 @@ jobs:
             const { data: existingLabels } = await github.rest.issues.listLabelsForRepo({
               owner, repo, per_page: 100
             });
-            const existingNames = new Set(existingLabels.map(item => item.name.toLowerCase()));
+            const existingNames = new Set(
+              existingLabels.map(item => item.name.toLowerCase())
+            );
 
             for (const item of labels) {
               if (!existingNames.has(item.name.toLowerCase())) {
@@ -252,8 +330,7 @@ jobs:
               }
             }
 
-            // Remove the old misspelled label. No open issue or PR currently
-            // uses it, so deleting it cannot discard an active status.
+            // Remove the old misspelled label if it still exists.
             const legacyLabel = 'codex-wating';
             try {
               await github.rest.issues.deleteLabel({
@@ -283,4 +360,4 @@ jobs:
               labels: [label]
             });
 
-            core.info(`Applied ${label} to PR #${issueNumber}. ${reason}`);
+            core.info('Applied ' + label + ' to PR #' + issueNumber + '. ' + reason);
