@@ -14,11 +14,12 @@ permissions:
   issues: write
   pull-requests: write
 
-# Keep all events for one PR in the same concurrency group. A newer event
-# cancels stale work so the newest Codex state wins.
+# Serialize label updates per PR without interrupting an active write.
+# GitHub runs the newest pending event after the active update completes.
+# This prevents concurrent Codex webhooks from leaving stale labels behind.
 concurrency:
   group: codex-review-labels-${{ github.event.issue.number || github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   label:
@@ -105,11 +106,6 @@ jobs:
               (latest, comment) => Math.max(latest, timestampOf(comment)),
               0
             );
-            const manualRequestJustArrived =
-              context.eventName === 'issue_comment' &&
-              context.payload.comment?.user?.login !== codexLogin &&
-              isCodexRequest(context.payload.comment?.body);
-
             function parseReviewState(body) {
               const marker = 'codex-review-state:v1';
               const markerIndex = body.indexOf(marker);
@@ -239,9 +235,7 @@ jobs:
             let label = 'codex-waiting';
             let reason = 'No completed Codex review state is available for the current commit.';
 
-            if (manualRequestJustArrived) {
-              reason = 'A new @codex review request was posted; waiting for its result.';
-            } else if (candidates.length > 0) {
+            if (candidates.length > 0) {
               const latest = candidates[0];
 
               if (latest.kind === 'summary') {
@@ -305,9 +299,10 @@ jobs:
 
             // Create only missing labels. The normal workflow token is enough
             // because the job explicitly requests issues:write permission.
-            const { data: existingLabels } = await github.rest.issues.listLabelsForRepo({
-              owner, repo, per_page: 100
-            });
+            const existingLabels = await github.paginate(
+              github.rest.issues.listLabelsForRepo,
+              { owner, repo, per_page: 100 }
+            );
             const existingNames = new Set(
               existingLabels.map(item => item.name.toLowerCase())
             );
@@ -341,7 +336,7 @@ jobs:
             }
 
             // Keep exactly one Codex status label on this PR.
-            for (const item of [...labels.map(label => label.name), legacyLabel]) {
+            for (const item of [...labels.map(label => label.name), legacyLabel, 'codex-commdnt']) {
               if (item === label) continue;
 
               try {
