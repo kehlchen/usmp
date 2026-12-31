@@ -31,6 +31,6 @@ If the repository uses a custom Pages domain later, configure it in the same Pag
 
 ## Data and limits
 
-The site is static and requires no server, database, token, or secret. Browser requests use GitHub's unauthenticated public API, so API rate limits apply. The page refreshes automatically every five minutes and also has a manual refresh button. A workflow deploy on every relevant push to `main` publishes the latest dashboard assets.
+The site is static and requires no server, database, token, or secret. Browser requests use GitHub's unauthenticated public API, so API rate limits apply. The page refreshes automatically every 15 minutes and also has a manual refresh button. A workflow deploy on every relevant push to `main` publishes the latest dashboard assets.
 
 The dashboard is public and must contain only public project information. It does not expose secrets, private configuration, or authenticated administration controls.
