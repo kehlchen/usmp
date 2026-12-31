@@ -236,13 +236,19 @@ jobs:
 
             for (const item of labels) {
               if (!existingNames.has(item.name.toLowerCase())) {
-                await github.rest.issues.createLabel({
-                  owner,
-                  repo,
-                  name: item.name,
-                  color: item.color,
-                  description: item.description
-                });
+                try {
+                  await github.rest.issues.createLabel({
+                    owner,
+                    repo,
+                    name: item.name,
+                    color: item.color,
+                    description: item.description
+                  });
+                } catch (error) {
+                  // Another PR may create the same shared label at the same
+                  // time. GitHub returns 422 in that case; treat it as success.
+                  if (error.status !== 422) throw error;
+                }
               }
             }
 
