@@ -1,0 +1,62 @@
+name: Build source commit artifact
+
+on:
+  push:
+    paths:
+      - 'src/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: source-build-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and package commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+
+      - name: Build and run tests
+        run: gradle --no-daemon clean check build
+
+      - name: Create commit-based artifact name
+        id: artifact
+        shell: bash
+        run: |
+          SUBJECT="$(git log -1 --pretty=%s "$GITHUB_SHA")"
+          SAFE_SUBJECT="$(printf '%s' "$SUBJECT" | tr -cs 'A-Za-z0-9._-' '-' | sed 's/^-//; s/-$//' | cut -c1-80)"
+          if [ -z "$SAFE_SUBJECT" ]; then
+            SAFE_SUBJECT="commit"
+          fi
+          echo "name=USMP-${SAFE_SUBJECT}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error
+          retention-days: 30
