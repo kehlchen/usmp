@@ -78,8 +78,17 @@ public final class DeadlockDetector {
     private void released(TrackedLock lock) {
         if (!enabled) return;
         synchronized (monitor) {
-            if (!lock.delegate.isHeldByCurrentThread()) locks.remove(lock.id);
-            else locks.put(lock.id, new LockState(lock, Thread.currentThread()));
+            Thread current = Thread.currentThread();
+            LockState state = locks.get(lock.id);
+            // A successor may acquire and publish its ownership after delegate.unlock()
+            // but before this thread reaches the tracking monitor. Never erase that update.
+            if (state != null && state.thread == current) {
+                if (lock.delegate.isHeldByCurrentThread()) {
+                    locks.put(lock.id, new LockState(lock, current));
+                } else {
+                    locks.remove(lock.id);
+                }
+            }
         }
     }
 
