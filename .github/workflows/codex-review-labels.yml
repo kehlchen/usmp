@@ -1,7 +1,7 @@
 name: Codex review labels
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, reopened, synchronize, ready_for_review]
   issue_comment:
     types: [created, edited]
@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
   issues: write
-  pull-requests: read
+  pull-requests: write
 
 concurrency:
   group: codex-review-labels-${{ github.event.issue.number || github.event.pull_request.number || github.event.review.pull_request_url }}-${{ github.event_name }}
@@ -68,8 +68,44 @@ jobs:
               const marker = 'codex-review-state:v1';
               const markerIndex = summary.body.indexOf(marker);
               const jsonStart = summary.body.indexOf('{', markerIndex + marker.length);
-              const jsonEnd = summary.body.indexOf('}', jsonStart);
-              if (jsonStart >= 0 && jsonEnd >= 0) {
+
+              // Extract the complete JSON object, including nested objects and
+              // braces inside quoted strings.
+              let jsonEnd = -1;
+              if (jsonStart >= 0) {
+                let depth = 0;
+                let inString = false;
+                let escaped = false;
+
+                for (let i = jsonStart; i < summary.body.length; i++) {
+                  const char = summary.body[i];
+
+                  if (inString) {
+                    if (escaped) {
+                      escaped = false;
+                    } else if (char === '\\') {
+                      escaped = true;
+                    } else if (char === '"') {
+                      inString = false;
+                    }
+                    continue;
+                  }
+
+                  if (char === '"') {
+                    inString = true;
+                  } else if (char === '{') {
+                    depth++;
+                  } else if (char === '}') {
+                    depth--;
+                    if (depth === 0) {
+                      jsonEnd = i;
+                      break;
+                    }
+                  }
+                }
+              }
+
+              if (jsonStart >= 0 && jsonEnd >= jsonStart) {
                 try {
                   const state = JSON.parse(summary.body.slice(jsonStart, jsonEnd + 1));
                   const review = state.code_review;
