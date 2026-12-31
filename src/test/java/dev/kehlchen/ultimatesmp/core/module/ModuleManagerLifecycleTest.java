@@ -376,6 +376,80 @@ class ModuleManagerLifecycleTest {
                 () -> leakedContext.get(0).registerCleanup(() -> {}));
     }
 
+    @Test
+    void rejectsReentrantLifecycleCallsFromCleanupCallbacks() {
+        ModuleManager manager = newManager();
+        List<String> events = new ArrayList<>();
+
+        manager.register(new PluginModule() {
+            @Override
+            public ModuleDescriptor descriptor() {
+                return ModuleDescriptor.of("core", "Core", "1.0.0");
+            }
+
+            @Override
+            public void onEnable(ModuleContext context) {
+                context.registerCleanup(() -> events.add("core-cleanup"));
+            }
+        });
+
+        manager.register(new PluginModule() {
+            @Override
+            public ModuleDescriptor descriptor() {
+                return ModuleDescriptor.of("reentrant-cleanup", "Reentrant Cleanup", "1.0.0",
+                        ModuleDependency.required("core"));
+            }
+
+            @Override
+            public void onEnable(ModuleContext context) {
+                context.registerCleanup(() -> events.add("first-cleanup"));
+                context.registerCleanup(() -> {
+                    events.add("reentrant-cleanup-attempt");
+                    manager.shutdownAll();
+                });
+            }
+        });
+
+        assertTrue(manager.startAll().isSuccess());
+
+        ModuleShutdownResult shutdown = manager.shutdownAll();
+        assertFalse(shutdown.isClean());
+        ModuleId faultyId = ModuleId.of("reentrant-cleanup");
+        assertTrue(shutdown.failedModules().containsKey(faultyId));
+        assertTrue(shutdown.failedModules().get(faultyId).contains("ModuleLifecycleException"));
+        assertEquals(List.of("reentrant-cleanup-attempt", "first-cleanup", "core-cleanup"), events);
+        assertEquals(ModuleState.UNLOADED, manager.getModuleState(ModuleId.of("core")).orElseThrow());
+        assertEquals(ModuleState.UNLOADED, manager.getModuleState(faultyId).orElseThrow());
+    }
+
+    @Test
+    void rejectsReentrantLifecycleCallsDuringEnableFailureRollback() {
+        ModuleManager manager = newManager();
+        List<String> events = new ArrayList<>();
+
+        manager.register(new PluginModule() {
+            @Override
+            public ModuleDescriptor descriptor() {
+                return ModuleDescriptor.of("rollback-reentrant", "Rollback Reentrant", "1.0.0");
+            }
+
+            @Override
+            public void onEnable(ModuleContext context) {
+                context.registerCleanup(() -> events.add("earlier-cleanup"));
+                context.registerCleanup(() -> {
+                    events.add("rollback-reentrant-attempt");
+                    assertThrows(ModuleLifecycleException.class, manager::shutdownAll);
+                });
+                throw new IllegalStateException("enable failure");
+            }
+        });
+
+        ModuleStartupResult result = manager.startAll();
+        assertFalse(result.isSuccess());
+        assertEquals(List.of("rollback-reentrant-attempt", "earlier-cleanup"), events);
+        assertEquals(ModuleState.FAILED, manager.getModuleState(ModuleId.of("rollback-reentrant")).orElseThrow());
+    }
+
     private static PluginModule noopModule(String id, ModuleDependency... deps) {
         return new PluginModule() {
             @Override

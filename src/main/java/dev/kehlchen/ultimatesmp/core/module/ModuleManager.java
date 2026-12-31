@@ -359,9 +359,12 @@ public final class ModuleManager {
             throw ex;
         } finally {
             context.deactivate();
-            lifecycleCallbackActive = false;
-            if (!succeeded) {
-                closeCleanups(id, managed.loadCleanups);
+            try {
+                if (!succeeded) {
+                    closeCleanups(id, managed.loadCleanups);
+                }
+            } finally {
+                lifecycleCallbackActive = false;
             }
         }
     }
@@ -383,9 +386,12 @@ public final class ModuleManager {
             throw ex;
         } finally {
             context.deactivate();
-            lifecycleCallbackActive = false;
-            if (!succeeded) {
-                closeCleanups(id, managed.enableCleanups);
+            try {
+                if (!succeeded) {
+                    closeCleanups(id, managed.enableCleanups);
+                }
+            } finally {
+                lifecycleCallbackActive = false;
             }
         }
     }
@@ -402,12 +408,15 @@ public final class ModuleManager {
             logger.log(Level.SEVERE, formatError("Error in onDisable for module '" + id + "'", ex), ex);
         } finally {
             context.deactivate();
-            lifecycleCallbackActive = false;
-            Exception cleanupFailure = closeCleanups(id, managed.enableCleanups);
-            if (failure == null) {
-                failure = cleanupFailure;
-            } else if (cleanupFailure != null) {
-                failure.addSuppressed(cleanupFailure);
+            try {
+                Exception cleanupFailure = closeCleanups(id, managed.enableCleanups);
+                if (failure == null) {
+                    failure = cleanupFailure;
+                } else if (cleanupFailure != null) {
+                    failure.addSuppressed(cleanupFailure);
+                }
+            } finally {
+                lifecycleCallbackActive = false;
             }
         }
 
@@ -424,23 +433,28 @@ public final class ModuleManager {
         ModuleId id = managed.descriptor.id();
         ScopedModuleContext context = new ScopedModuleContext(managed.descriptor, null);
         Exception failure = null;
-        if (managed.loaded) {
-            lifecycleCallbackActive = true;
-            try {
-                managed.module.onUnload(context);
-            } catch (Exception ex) {
-                failure = ex;
-                logger.log(Level.SEVERE, formatError("Error in onUnload for module '" + id + "'", ex), ex);
-            } finally {
+        lifecycleCallbackActive = true;
+        try {
+            if (managed.loaded) {
+                try {
+                    managed.module.onUnload(context);
+                } catch (Exception ex) {
+                    failure = ex;
+                    logger.log(Level.SEVERE, formatError("Error in onUnload for module '" + id + "'", ex), ex);
+                } finally {
+                    context.deactivate();
+                }
+            } else {
                 context.deactivate();
-                lifecycleCallbackActive = false;
             }
-        }
 
-        Exception enableCleanupFailure = closeCleanups(id, managed.enableCleanups);
-        failure = combineFailures(failure, enableCleanupFailure);
-        Exception loadCleanupFailure = closeCleanups(id, managed.loadCleanups);
-        failure = combineFailures(failure, loadCleanupFailure);
+            Exception enableCleanupFailure = closeCleanups(id, managed.enableCleanups);
+            failure = combineFailures(failure, enableCleanupFailure);
+            Exception loadCleanupFailure = closeCleanups(id, managed.loadCleanups);
+            failure = combineFailures(failure, loadCleanupFailure);
+        } finally {
+            lifecycleCallbackActive = false;
+        }
 
         managed.loaded = false;
         String errorText = failure != null ? formatError("Unload failed for module '" + id + "'", failure) : null;
@@ -455,9 +469,11 @@ public final class ModuleManager {
         if (cleanups.isEmpty()) {
             return null;
         }
+        List<AutoCloseable> snapshot = new ArrayList<>(cleanups);
+        cleanups.clear();
         Exception firstFailure = null;
-        for (int i = cleanups.size() - 1; i >= 0; i--) {
-            AutoCloseable resource = cleanups.get(i);
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            AutoCloseable resource = snapshot.get(i);
             try {
                 resource.close();
             } catch (Exception ex) {
@@ -468,7 +484,6 @@ public final class ModuleManager {
                 firstFailure = combineFailures(firstFailure, ex);
             }
         }
-        cleanups.clear();
         return firstFailure;
     }
 
