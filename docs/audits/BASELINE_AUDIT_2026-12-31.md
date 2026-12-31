@@ -4,7 +4,7 @@
 
 The repository is a specification and development scaffold, not a playable Ultimate SMP plugin. The only Java runtime class is a minimal Paper plugin bootstrap. The current unit test is a plugin descriptor smoke test. Gameplay modules and a real Paper integration harness are not implemented.
 
-The feature checklist contains 95 stable feature IDs. It is the detailed acceptance source of truth and must remain in the repository. Checklist boxes describe requirements, not delivered functionality.
+The final reviewed repository tree contains 116 tracked files. The feature checklist contains 95 stable feature IDs and 733 unchecked acceptance criteria. It is the detailed acceptance source of truth and must remain in the repository. Checklist boxes describe requirements, not delivered functionality.
 
 ## Main findings
 
@@ -26,5 +26,7 @@ The feature checklist contains 95 stable feature IDs. It is the detailed accepta
 - No crash-injection proof for XP reward delivery.
 - No resolved/pinned Paper build record for a release.
 - TEAM-01 and SHOP-01 still require product specifications.
+
+The current branch-head GitHub Actions run (52969792950) passed. This validates compilation, the descriptor unit test, shell/Python syntax checks, publishing metadata parsing, and packaging; it does not validate live Paper/client behavior.
 
 See [REPOSITORY_REVIEW_LOG_2026-12-31.md](REPOSITORY_REVIEW_LOG_2026-12-31.md) for the detailed file-by-file change record and verification status.

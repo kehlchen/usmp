@@ -6,7 +6,7 @@ This log records the repository-wide review work and every change prepared in th
 
 - Repository: https://github.com/kehlchen/usmp
 - Base branch: main
-- Tracked-file inventory: 113 files at the start of this review.
+- Tracked-file inventory: 116 files in the final reviewed branch tree (including 45 directory entries in the Git tree response; 116 blobs/files).
 - Areas reviewed: build configuration, plugin bootstrap and descriptor, tests, setup scripts, local hooks, GitHub Actions, Claude agents/skills/rules, all 31 implementation prompts, product and technical specifications, feature checklist, roadmap, publishing materials, integrations, and repository hygiene.
 - Runtime state: development scaffold only. The plugin entry point logs startup/shutdown; gameplay modules are not implemented.
 - Feature checklist baseline: 95 feature IDs, no duplicate IDs, all acceptance boxes unchecked. The checklist is a specification, not implementation evidence.
@@ -70,17 +70,18 @@ This log records the repository-wide review work and every change prepared in th
 
 ## Verification record
 
-- Repository tree inventory: 113 tracked files.
-- Feature checklist: 95 stable IDs, no duplicates before edits. Newly added criteria remain unchecked.
+- Repository tree inventory: 116 tracked files (the final recursive Git tree contains 116 blobs and 45 directory entries).
+- Feature checklist: 95 stable IDs, no duplicates; 733 acceptance checkboxes remain unchecked. Newly added criteria remain unchecked; no completion claim was added.
 - publishing/project.json parsed before edits and after the metadata correction; updated JSON was serialized from a parsed object.
 - Paper API constraints verified against official Paper 26.4.1 Javadocs.
-- First GitHub Actions run (52968514570) compiled Java, processed resources, built the JAR, and compiled tests, then failed at test startup because junit-platform-launcher was missing.
+- First GitHub Actions run (52968514570) compiled Java, processed resources, built the JAR, and compiled tests, then failed at test startup because junit-platform-launcher was missing. The failure was fixed by adding the launcher to testRuntimeOnly; the next run passed.
 - Added junit-platform-launcher to testRuntimeOnly.
 - Follow-up GitHub Actions run (52968798763) on commit 63abca367cccb911e7e48f792b94f356a5b38ff0 completed successfully: Gradle clean check build passed, including the descriptor test.
 - Final code/setup CI run (52969559843) passed Bash syntax checks, Python compilation, publishing JSON parsing, Gradle clean check build, unit tests, and packaging.
 - Shell setup, PowerShell setup, and Git hooks were not executed on their target operating systems.
 - Real Paper server/client integration was not run; no integration harness exists.
-- Follow-up GitHub Actions run (52968798763) passed on commit 63abca367cccb911e7e48f792b94f356a5b38ff0. Final CI run 52969559843 passed on commit dc142d305ec8695a71ffa7ff6a88108fd71477d6.
+- Follow-up GitHub Actions run (52968798763) passed on commit 63abca367cccb911e7e48f792b94f356a5b38ff0. Final code/setup CI run (52969559843) passed on commit dc142d305ec8695a71ffa7ff6a88108fd71477d6.
+- Current branch-head PR CI run (52969792950) passed on commit a6d68acb5fc4252f7c20c17d1e0a8d07eae35b3c.
 
 ## Remaining open risks
 
