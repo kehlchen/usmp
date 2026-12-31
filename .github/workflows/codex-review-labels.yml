@@ -17,7 +17,7 @@ permissions:
 # Keep all events for one PR in the same concurrency group. A newer event
 # cancels stale work so the newest Codex state wins.
 concurrency:
-  group: codex-review-labels-${{ github.event.issue.number || github.event.pull_request.number || github.event.review.pull_request_url }}
+  group: codex-review-labels-${{ github.event.issue.number || github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
