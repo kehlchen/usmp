@@ -41,7 +41,8 @@ Implemented in this slice:
 - [x] Re-entrancy protection for dispatch, subscriptions, service mutations, and module lifecycle transitions during dispatch.
 - [x] Lifecycle transitions are serialized separately from state queries; the manager state lock is released while module lifecycle callbacks execute, keeping synchronous event publication safe for listeners that query module state.
 - [x] Lifecycle-context operations are linearized with deactivation. Service/subscription registration and cleanup tracking complete before deactivation or are rejected after it, including calls from retained worker threads.
-- [x] Unit tests covering registration/lookup, duplicate rejection, missing services, cleanup, event ordering/removal, exception isolation, re-entrancy, lifecycle rejection during dispatch, synchronous publish during lifecycle callbacks, concurrent manager queries, cross-thread context deactivation, and event immutability.
+- [x] Module-owned runtime event publisher remains usable after `onEnable` returns, receives a fresh handle on re-enable, and rejects stale handles after disable/unload.
+- [x] Unit tests covering registration/lookup, duplicate rejection, missing services, cleanup, event ordering/removal, exception isolation, re-entrancy, lifecycle rejection during dispatch, synchronous publish during lifecycle callbacks, concurrent manager queries, cross-thread context deactivation, runtime publisher lifecycle, and event immutability.
 
 Still open for full CORE-03 completion:
 - [ ] Durable state-transition integration proving events are published only after persistence commits.
