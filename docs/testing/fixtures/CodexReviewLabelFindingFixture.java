@@ -23,4 +23,9 @@ public final class CodexReviewLabelFindingFixture {
         }
         return key.equals(that.key);
     }
+
+    @Override
+    public int hashCode() {
+        return key.hashCode();
+    }
 }
