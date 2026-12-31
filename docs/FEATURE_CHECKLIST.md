@@ -23,7 +23,7 @@ It is intentionally more detailed than the roadmap. Use it to plan implementatio
 | [~] | Partially implemented; not release-complete |
 | [N/A] | Intentionally excluded from this release, with a reason |
 
-**Initial repository status:** all feature boxes are unchecked. The repository currently contains a development scaffold; this checklist describes the intended product, not functionality already delivered.
+**Current status snapshot (2026-12-31):** the repository is still an early development scaffold. The Core module lifecycle and part of CORE-03 have implementation and unit-test evidence; runtime deadlock diagnostics and a static dashboard frontend have also been added. Persistence, gameplay modules, web APIs, authentication, real Paper integration, and release acceptance remain incomplete. See the implementation notes under CORE-02, CORE-03, and WEB-03. Do not interpret a partial implementation as a release-ready feature.
 
 ---
 
@@ -47,31 +47,37 @@ Acceptance criteria:
 **Purpose:** Package the plugin as a modular monolith whose features can be enabled or disabled independently without requiring separate plugin JARs.
 
 Acceptance criteria:
-- [ ] Every module has a stable ID, descriptor, version, configuration, and declared dependencies.
-- [ ] Modules declare required and optional dependencies explicitly.
-- [ ] Missing dependencies, duplicate IDs, and dependency cycles are rejected before activation.
-- [ ] Startup order is deterministic and respects the dependency graph.
-- [ ] Module activation either succeeds completely or rolls back all registrations it made.
-- [ ] Disable and unload are idempotent.
-- [ ] Disable cleans up listeners, tasks, commands, services, GUI sessions, executors, and other owned resources.
-- [ ] Disabling a module never deletes its persisted data.
-- [ ] Modules can be re-enabled without duplicate listeners, commands, tasks, or registrations.
-- [ ] Diagnostics show each module's state, dependencies, and activation error.
-- [ ] Tests cover missing dependencies, cycles, failed activation, rollback, cleanup, and re-enable.
+- [x] Every module has a stable ID, descriptor, version, configuration, and declared dependencies.
+- [x] Modules declare required and optional dependencies explicitly.
+- [x] Missing dependencies, duplicate IDs, and dependency cycles are rejected before activation.
+- [x] Startup order is deterministic and respects the dependency graph.
+- [x] Module activation either succeeds completely or rolls back all registrations it made.
+- [x] Disable and unload are idempotent.
+- [x] Disable cleans up listeners, tasks, commands, services, GUI sessions, executors, and other owned resources.
+- [ ] Disabling a module never deletes its persisted data. (Persistence is not implemented yet.)
+- [x] Modules can be re-enabled without duplicate listeners, commands, tasks, or registrations.
+- [x] Diagnostics show each module's state, dependencies, and activation error.
+- [x] Tests cover missing dependencies, cycles, failed activation, rollback, cleanup, and re-enable.
+
+**Implementation evidence (2026-12-31):** Core Foundation was merged in PR #6; CORE-03 lifecycle/service cleanup and concurrency hardening followed in PRs #7 and #15. Unit-test evidence is recorded in docs/IMPLEMENTATION_STATUS.md. This is the framework foundation, not a complete Paper-integrated feature runtime. The real Paper enable/disable/restart acceptance test is still outstanding.
 
 ## CORE-03 – Service registry, domain events, and module API
 
 **Purpose:** Keep feature modules decoupled through narrow service interfaces and typed events.
 
 Acceptance criteria:
-- [ ] Modules communicate through explicit interfaces and immutable domain events where practical.
-- [ ] Domain rules do not depend directly on Bukkit/Paper objects or SQL.
-- [ ] Services have clear ownership and lifecycle.
-- [ ] Events are published only after the relevant durable state transition succeeds.
-- [ ] Event handling is safe against duplicate delivery where a retry or recovery path exists.
-- [ ] Optional integrations do not become mandatory dependencies for unrelated modules.
+- [x] Modules communicate through explicit interfaces and immutable domain events where practical.
+- [ ] Domain rules do not depend directly on Bukkit/Paper objects or SQL. (No domain feature modules exist yet to verify this boundary end to end.)
+- [x] Services have clear ownership and lifecycle.
+- [ ] Events are published only after the relevant durable state transition succeeds. (Persistence/domain transaction integration is not implemented.)
+- [ ] Event handling is safe against duplicate delivery where a retry or recovery path exists. (Idempotent domain consumers are not implemented.)
+- [ ] Optional integrations do not become mandatory dependencies for unrelated modules. (No real feature integrations to verify yet.)
 - [ ] Public module/API contracts are documented and versioned where external consumers need them.
-- [ ] Tests verify event ordering, failure handling, and idempotent consumers.
+- [x] Tests verify event ordering, failure handling, and dispatcher/lifecycle concurrency behavior.
+
+**Implementation evidence (2026-12-31):** The type-safe service registry, module-owned registrations, immutable domain-event contracts, deterministic synchronous dispatcher, lifecycle guards, and concurrency protections were merged in PRs #7 and #15. Remaining acceptance gaps are listed in docs/IMPLEMENTATION_STATUS.md.
+
+**Runtime deadlock diagnostics (PR #16):** An opt-in DeadlockDetector and TrackedLock wrapper track explicitly instrumented lock waits/ownership/releases and report detected wait-for cycles. Tests cover constructed deadlocks, contention/reentrancy, disabled mode, and reporter failures. This is diagnostic infrastructure only: raw ReentrantLocks, intrinsic monitors, and third-party locks are not automatically instrumented. The PR records CI validation as pending; do not treat this as proof that all runtime locks are covered.
 
 ## CORE-04 – Command framework and permission enforcement
 
@@ -1133,6 +1139,7 @@ Acceptance criteria:
 - [ ] Loading, empty, error, and permission-denied states are handled.
 - [ ] Tests cover API integration, visibility, and disabled-service behavior.
 
+**Partial implementation evidence (2026-12-31, PR #17):** A responsive static frontend preview was added under src/main/resources/web-dashboard/, including public pages (Overview, Goals, Chapters, Players, Leaderboards, Museum, Events, History) and separate admin navigation/pages. Navigation, search, filters, mock data, and preview dialogs are local-only. The frontend is not served by the plugin and has no API, authentication, authorization, persistence, or real server data. Therefore none of the end-to-end WEB-03 acceptance criteria above are checked. WEB-01 and WEB-02 remain unimplemented; dashboard end-to-end acceptance is open.
 ---
 
 # 10. Administration integrity, backups, and external dependencies
