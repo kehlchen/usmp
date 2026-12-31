@@ -40,6 +40,18 @@ jobs:
       - name: Build and run tests
         run: gradle --no-daemon clean check build
 
+      - name: Prepare release JARs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' -exec cp {} release-assets/ \;
+          if ! compgen -G 'release-assets/*.jar' > /dev/null; then
+            echo "No plugin JARs found in build/libs" >&2
+            exit 1
+          fi
+          ls -lh release-assets/
+
       - name: Create release metadata
         id: release
         shell: bash
@@ -58,9 +70,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.release.outputs.artifact }}
-          path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+          path: release-assets/*.jar
           if-no-files-found: error
           retention-days: 30
 
@@ -74,6 +84,4 @@ jobs:
           make_latest: false
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+          files: release-assets/*.jar
