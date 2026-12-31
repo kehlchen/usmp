@@ -85,3 +85,78 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: release-assets/*.jar
+
+      # Publishing is deliberately gated by publishing/project.json.
+      # Do not publish the current development scaffold or SNAPSHOT builds.
+      - name: Publish release to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PUBLISH_ENABLED="$(jq -r '.publication.enabled' publishing/project.json)"
+          if [ "$PUBLISH_ENABLED" != "true" ]; then
+            echo "Modrinth publishing is disabled by publishing/project.json; skipping."
+            exit 0
+          fi
+
+          if [ -z "${MODRINTH_TOKEN:-}" ] || [ -z "${MODRINTH_PROJECT_ID:-}" ]; then
+            echo "Publishing is enabled, but MODRINTH_TOKEN secret or MODRINTH_PROJECT_ID variable is missing." >&2
+            exit 1
+          fi
+
+          VERSION="$(gradle -q properties | sed -n 's/^version: //p' | head -n 1)"
+          if [ -z "$VERSION" ] || [[ "$VERSION" == *SNAPSHOT* ]]; then
+            echo "Refusing to publish invalid or SNAPSHOT version: $VERSION" >&2
+            exit 1
+          fi
+
+          GAME_VERSIONS="$(jq -c '.modrinth.game_versions' publishing/project.json)"
+          if [ "$GAME_VERSIONS" = "[]" ] || [ "$GAME_VERSIONS" = "null" ]; then
+            echo "No tested Minecraft game versions are configured in publishing/project.json." >&2
+            exit 1
+          fi
+
+          JAR_COUNT="$(find release-assets -maxdepth 1 -type f -name '*.jar' | wc -l)"
+          if [ "$JAR_COUNT" -ne 1 ]; then
+            echo "Expected exactly one runtime JAR for Modrinth, found $JAR_COUNT." >&2
+            exit 1
+          fi
+          JAR_FILE="$(find release-assets -maxdepth 1 -type f -name '*.jar' -print -quit)"
+
+          CHANGELOG="$(git log -1 --format=%B "$GITHUB_SHA")"
+          jq -n \
+            --arg project_id "$MODRINTH_PROJECT_ID" \
+            --arg name "Ultimate SMP $VERSION" \
+            --arg version_number "$VERSION" \
+            --arg changelog "$CHANGELOG" \
+            --arg version_type "$(jq -r '.modrinth.version.version_type // "alpha"' publishing/project.json)" \
+            --argjson loaders "$(jq -c '.modrinth.loaders' publishing/project.json)" \
+            --argjson game_versions "$GAME_VERSIONS" \
+            '{
+              project_id: $project_id,
+              name: $name,
+              version_number: $version_number,
+              changelog: $changelog,
+              dependencies: [],
+              game_versions: $game_versions,
+              version_type: $version_type,
+              loaders: $loaders,
+              featured: false
+            }' > modrinth-version.json
+
+          RESPONSE="$(curl --fail-with-body --silent --show-error \
+            -H "Authorization: $MODRINTH_TOKEN" \
+            -F "data=@modrinth-version.json;type=application/json" \
+            -F "file=@$JAR_FILE" \
+            https://api.modrinth.com/v2/version)"
+
+          VERSION_ID="$(printf '%s' "$RESPONSE" | jq -r '.id // empty')"
+          if [ -z "$VERSION_ID" ]; then
+            echo "Modrinth did not return a version ID." >&2
+            exit 1
+          fi
+
+          echo "Successfully uploaded $VERSION ($VERSION_ID) to Modrinth."
