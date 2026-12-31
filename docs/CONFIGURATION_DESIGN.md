@@ -1,0 +1,65 @@
+# Configuration Design
+
+This document describes intended config shape; it is not a final schema. Validate all config files and add migration support before making them user-facing.
+
+## Global
+
+```yaml
+storage:
+  type: sqlite
+  sqlite:
+    file: data/ultimatesmp.db
+
+modules:
+  progression: true
+  museum: true
+  progress-tree: false
+  events: true
+  economy: false
+  kits: false
+
+worlds:
+  overworld:
+    name: world
+    border:
+      enabled: true
+      center-x: 0.0
+      center-z: 0.0
+      initial-diameter: 1000
+  nether:
+    name: world_nether
+    border:
+      enabled: true
+  end:
+    name: world_the_end
+    border:
+      enabled: true
+```
+
+## Scaling
+
+```yaml
+progression:
+  scaling:
+    active-player-window-days: 14
+    minimum-account-playtime-minutes: 60
+    freeze-target-on-activation: true
+```
+
+## Goal policy examples
+
+- Major: required for chapter completion.
+- Minor: group has `required-completions` and candidate IDs.
+- Optional: no chapter blocking.
+- Secret: pool ID, draw count, draw-without-replacement, hidden-until-discovered.
+- Recurring: recurrence interval, unique instance, optional border expansion.
+
+## Security defaults
+
+- kits disabled.
+- self-approval disabled.
+- web admin endpoints disabled unless explicitly configured.
+- public web API read-only.
+- no `/back` module.
+- ignore module disabled unless enabled by operator.
+- no admin bypass by default beyond operator permissions; every bypass is audited.

@@ -1,0 +1,32 @@
+# Implementation Status
+
+Update this file after every completed Claude Code implementation task.
+
+## Current state
+
+- Workspace scaffold: prepared.
+- Plugin feature implementation: not started.
+- Paper Docs MCP: scaffolded; run `./setup.sh` to download docs and install dependencies.
+- Build target: configured in `gradle.properties`.
+
+## Completed
+
+- [ ] Core module manager
+- [ ] Persistence
+- [ ] Setup wizard
+- [ ] Goal engine
+- [ ] Chapter/goal tree
+- [ ] Unlocks/worldborder
+- [ ] Contributions/achievements
+- [ ] Secret/recurring goals
+- [ ] Museum/progress tree/starter crate
+- [ ] Events
+- [ ] AFK/sleep/death protection
+- [ ] PvP/world rules/NoAdmin
+- [ ] Essentials/QOL
+- [ ] Statistics/economy/trade
+- [ ] Web dashboard
+
+## Latest verification
+
+- Not run yet. After setup, record exact command, date, and result.

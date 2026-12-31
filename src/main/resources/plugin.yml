@@ -1,0 +1,5 @@
+name: UltimateSMP
+version: 0.1.0-SNAPSHOT
+main: dev.kehlchen.ultimatesmp.UltimateSMPPlugin
+authors: ["UltimateSMP contributors"]
+description: A modular, long-lived survival progression and quality-of-life framework.

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "paper-docs": {
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/run-paper-docs-mcp.ps1"]
+    }
+  }
+}
