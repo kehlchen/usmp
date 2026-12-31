@@ -19,6 +19,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Handler;
@@ -253,6 +258,43 @@ class DefaultEventDispatcherTest {
 
         dispatcher.dispatch(event("second"));
         assertEquals(2, invocations.get());
+    }
+
+    @Test
+    void skipsSubscriptionRemovedBeforeItsInvocationStartReservation() throws Exception {
+        DefaultEventDispatcher dispatcher = new DefaultEventDispatcher(silentLogger());
+        CountDownLatch firstListenerStarted = new CountDownLatch(1);
+        CountDownLatch allowFirstListenerToFinish = new CountDownLatch(1);
+        AtomicInteger removedListenerCalls = new AtomicInteger();
+
+        dispatcher.subscribe(OWNER_A, TestEvent.class, event -> {
+            firstListenerStarted.countDown();
+            if (!allowFirstListenerToFinish.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Timed out waiting to release first listener");
+            }
+        });
+        EventSubscription laterSubscription = dispatcher.subscribe(
+                OWNER_B, TestEvent.class, event -> removedListenerCalls.incrementAndGet());
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            Future<DispatchResult> dispatch = executor.submit(() -> dispatcher.dispatch(event("concurrent-remove")));
+
+            assertTrue(firstListenerStarted.await(5, TimeUnit.SECONDS),
+                    "The first listener should start before the later subscription is removed");
+            laterSubscription.unsubscribe();
+            assertFalse(laterSubscription.isActive());
+
+            allowFirstListenerToFinish.countDown();
+            DispatchResult result = dispatch.get(5, TimeUnit.SECONDS);
+
+            assertEquals(1, result.listenerCount());
+            assertEquals(0, removedListenerCalls.get());
+        } finally {
+            allowFirstListenerToFinish.countDown();
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
+        }
     }
 
     @Test
