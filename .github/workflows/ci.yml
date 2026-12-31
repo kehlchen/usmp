@@ -33,5 +33,11 @@ jobs:
         with:
           gradle-version: '9.2.1'
 
+      - name: Validate shell, Python, and publishing metadata
+        run: |
+          bash -n setup.sh scripts/*.sh .githooks/pre-commit
+          python -m py_compile scripts/claude-pre-commit-check.py tools/paper-docs-mcp/server.py
+          python -c "import json; json.load(open('publishing/project.json', encoding='utf-8'))"
+
       - name: Run build and unit tests
         run: gradle --no-daemon clean check build
