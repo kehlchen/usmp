@@ -1,6 +1,5 @@
 package dev.kehlchen.ultimatesmp.api.module;
 
-import java.util.Objects;
 import java.util.logging.Logger;
 
 /**
@@ -18,7 +17,7 @@ public interface ModuleContext {
     Logger logger();
 
     /**
-     * Registers a resource owned by the current lifecycle phase (load or enable).
+     * Registers a resource or cleanup callback owned by the current lifecycle phase (load or enable).
      *
      * <p>If the current phase throws an exception, already-registered resources for that phase
      * are closed immediately in reverse registration order. On {@code disable} (for enable-phase
@@ -26,14 +25,6 @@ public interface ModuleContext {
      * deterministically in reverse order.
      */
     void registerCleanup(AutoCloseable resource);
-
-    /**
-     * Registers a cleanup callback owned by the current lifecycle phase.
-     */
-    default void registerCleanup(Runnable cleanupAction) {
-        Objects.requireNonNull(cleanupAction, "cleanupAction must not be null");
-        registerCleanup(cleanupAction::run);
-    }
 
     /**
      * Returns whether another module is currently in {@link ModuleState#ENABLED}.
