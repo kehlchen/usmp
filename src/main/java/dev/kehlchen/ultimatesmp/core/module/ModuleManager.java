@@ -4,6 +4,7 @@ import dev.kehlchen.ultimatesmp.api.event.DispatchResult;
 import dev.kehlchen.ultimatesmp.api.event.DomainEvent;
 import dev.kehlchen.ultimatesmp.api.event.EventDispatcher;
 import dev.kehlchen.ultimatesmp.api.event.EventHandler;
+import dev.kehlchen.ultimatesmp.api.event.EventPublisher;
 import dev.kehlchen.ultimatesmp.api.event.EventSubscription;
 import dev.kehlchen.ultimatesmp.api.event.ReentrantOperationException;
 import dev.kehlchen.ultimatesmp.api.module.ModuleContext;
@@ -32,6 +33,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -421,13 +423,16 @@ public final class ModuleManager {
 
     private void enableSingle(ManagedModule managed) throws Exception {
         ModuleId id = managed.descriptor.id();
+        RuntimeEventPublisher runtimePublisher = new RuntimeEventPublisher(eventDispatcher, id);
         ScopedModuleContext context = new ScopedModuleContext(
-                managed.descriptor, managed.enableCleanups, LifecyclePhase.ENABLE);
+                managed.descriptor, managed.enableCleanups, LifecyclePhase.ENABLE, runtimePublisher);
         boolean succeeded = false;
         lifecycleCallbackActive = true;
         try {
             invokeLifecycleCallback(context, () -> managed.module.onEnable(context));
             succeeded = true;
+            runtimePublisher.activate();
+            managed.runtimePublisher = runtimePublisher;
             managed.markTransition(ModuleState.ENABLED, null, clock.instant());
             logger.info("Enabled module '" + id + "' v" + managed.descriptor.version());
         } catch (Exception ex) {
@@ -438,6 +443,7 @@ public final class ModuleManager {
         } finally {
             try {
                 if (!succeeded) {
+                    runtimePublisher.deactivate();
                     closeCleanups(id, managed.enableCleanups);
                     removeOwnedRegistrations(id);
                 }
@@ -452,6 +458,10 @@ public final class ModuleManager {
         ScopedModuleContext context = new ScopedModuleContext(
                 managed.descriptor, null, LifecyclePhase.DISABLE);
         Exception failure = null;
+        RuntimeEventPublisher runtimePublisher = managed.runtimePublisher;
+        if (runtimePublisher != null) {
+            runtimePublisher.deactivate();
+        }
         lifecycleCallbackActive = true;
         try {
             try {
@@ -464,6 +474,7 @@ public final class ModuleManager {
                 failure = combineFailures(failure, cleanupFailure);
                 Exception registrationFailure = removeOwnedRegistrations(id);
                 failure = combineFailures(failure, registrationFailure);
+                managed.runtimePublisher = null;
             }
         } finally {
             lifecycleCallbackActive = false;
@@ -483,6 +494,10 @@ public final class ModuleManager {
         ScopedModuleContext context = new ScopedModuleContext(
                 managed.descriptor, null, LifecyclePhase.UNLOAD);
         Exception failure = null;
+        if (managed.runtimePublisher != null) {
+            managed.runtimePublisher.deactivate();
+            managed.runtimePublisher = null;
+        }
         lifecycleCallbackActive = true;
         try {
             if (managed.loaded) {
@@ -816,6 +831,7 @@ public final class ModuleManager {
         private boolean loaded;
         private String lastError;
         private Instant lastTransitionAt;
+        private RuntimeEventPublisher runtimePublisher;
 
         private ManagedModule(
                 PluginModule module,
@@ -849,10 +865,44 @@ public final class ModuleManager {
         UNLOAD
     }
 
+    /**
+     * A per-enable-cycle publisher. The active check is its invocation-start boundary: publishes
+     * that begin before deactivation may finish, while every later call is rejected.
+     */
+    private static final class RuntimeEventPublisher implements EventPublisher {
+        private final EventDispatcher dispatcher;
+        private final ModuleId owner;
+        private final AtomicBoolean active = new AtomicBoolean();
+
+        private RuntimeEventPublisher(EventDispatcher dispatcher, ModuleId owner) {
+            this.dispatcher = dispatcher;
+            this.owner = owner;
+        }
+
+        private void activate() {
+            active.set(true);
+        }
+
+        private void deactivate() {
+            active.set(false);
+        }
+
+        @Override
+        public <E extends DomainEvent> DispatchResult publish(E event) {
+            Objects.requireNonNull(event, "event must not be null");
+            if (!active.get()) {
+                throw new IllegalStateException(
+                        "Cannot publish events for module '" + owner + "' while it is not enabled");
+            }
+            return dispatcher.dispatch(event);
+        }
+    }
+
     private final class ScopedModuleContext implements ModuleContext {
         private final ModuleDescriptor descriptor;
         private final List<AutoCloseable> cleanupSink;
         private final LifecyclePhase phase;
+        private final RuntimeEventPublisher runtimePublisher;
         private final Object contextStateLock = new Object();
         private volatile boolean active = true;
 
@@ -861,9 +911,19 @@ public final class ModuleManager {
                 List<AutoCloseable> cleanupSink,
                 LifecyclePhase phase
         ) {
+            this(descriptor, cleanupSink, phase, null);
+        }
+
+        private ScopedModuleContext(
+                ModuleDescriptor descriptor,
+                List<AutoCloseable> cleanupSink,
+                LifecyclePhase phase,
+                RuntimeEventPublisher runtimePublisher
+        ) {
             this.descriptor = descriptor;
             this.cleanupSink = cleanupSink;
             this.phase = phase;
+            this.runtimePublisher = runtimePublisher;
         }
 
         @Override
@@ -936,6 +996,14 @@ public final class ModuleManager {
                     throw ex;
                 }
                 return subscription;
+            }
+        }
+
+        @Override
+        public EventPublisher eventPublisher() {
+            synchronized (contextStateLock) {
+                requireEnablePhase("obtain runtime event publisher");
+                return runtimePublisher;
             }
         }
 
