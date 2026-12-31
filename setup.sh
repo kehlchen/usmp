@@ -20,16 +20,16 @@ done
 python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' || fail "Python 3.10+ is required."
 
 JDK25_AVAILABLE=false
-if command -v java >/dev/null 2>&1; then
+if command -v java >/dev/null 2>&1 && command -v javac >/dev/null 2>&1; then
   JAVA_VERSION_TEXT="$(java -version 2>&1 | head -n 1 || true)"
   log "Detected Java: $JAVA_VERSION_TEXT"
-  if java -version 2>&1 | grep -Eq 'version "25'; then
+  if java -version 2>&1 | grep -Eq 'version "25' && javac -version 2>&1 | grep -Eq '^javac 25'; then
     JDK25_AVAILABLE=true
   else
     warn "This workspace requires JDK 25. Gradle/Javadoc setup will be skipped until JDK 25 is selected."
   fi
 else
-  warn "Java was not found. Documentation setup will continue; install JDK 25 and rerun setup.sh for Gradle/Javadocs."
+  warn "A full JDK 25 (java and javac) was not found. Documentation setup will continue; install JDK 25 and rerun setup.sh for Gradle/Javadocs."
 fi
 
 log "Creating local Python environment for Paper Docs MCP"
