@@ -85,8 +85,9 @@ This log records the repository-wide review work and every change prepared in th
 - Follow-up GitHub Actions run (52968798763) passed on commit 63abca367cccb911e7e48f792b94f356a5b38ff0. Final code/setup CI run (52969559843) passed on commit dc142d305ec8695a71ffa7ff6a88108fd71477d6.
 - Current branch-head PR CI run (52969792950) passed on commit a6d68acb5fc4252f7c20c17d1e0a8d07eae35b3c.
 - Final Linux + Windows CI run (52970242060) passed on commit 8c537d1834e336db899ab3d6f7d005e02a1f462c. Linux build/test and Windows PowerShell parsing both succeeded.
-- Follow-up AUD-14 correction: the shell setup now extracts the explicit Gradle version line with `awk` rather than reading the banner's first line. CI is rerunning on the correction commit.
+- Follow-up AUD-14 correction: the shell setup now extracts the explicit Gradle version line with `awk` rather than reading the banner's first line. Final Linux + Windows CI run 52970733185 passed on commit 665041dce827d4b0d1bb257fffd27f609622c029.
 - AUD-15 documentation correction: TEST_STRATEGY.md now matches the actual descriptor test and includes the Windows PowerShell parser job.
+- Final branch-head CI run (52970733185) passed after the Gradle version parsing fix and test-strategy documentation correction. Both Linux and Windows jobs succeeded.
 - Added a Windows CI job that parses setup.ps1 with the Windows PowerShell parser. Both jobs passed in PR workflow run 52970242060 on commit 8c537d1834e336db899ab3d6f7d005e02a1f462c.
 
 ## Remaining open risks
@@ -98,3 +99,22 @@ This log records the repository-wide review work and every change prepared in th
 5. CI checks compilation, unit tests, and packaging only. It does not start a Paper server or verify client-visible behavior.
 6. TEAM-01 (Teams) and SHOP-01 (Player Shops) remain SPEC REQUIRED.
 7. The repository remains a scaffold. No gameplay feature in the checklist should be advertised as implemented.
+
+## Commit/activity timeline
+
+| Commit | Work recorded |
+|---|---|
+| a1be645 | Initial repository-wide hardening, specs, skills, setup, audit, and CI foundation. |
+| 0ad0e92 | Require both Java 25 runtime and javac 25 in shell setup. |
+| a2df1ec | Clarify publishing metadata version fields. |
+| 63abca3 | Add the JUnit Platform launcher after the first CI run exposed the missing runtime dependency. |
+| af4e181 | Record successful CI verification. |
+| 2db4770 | Pin local setup to the CI Gradle distribution version. |
+| dc142d3 | Add shell/Python/publishing metadata validation to CI. |
+| a6d68ac | Correct repository inventory and record CI results. |
+| 6ed13be | Add/refresh audit inventory and CI verification details. |
+| 8c537d1 | Add a Windows PowerShell parser job to CI. |
+| 8d12e81 | Record successful Linux and Windows CI. |
+| f601206 | Correct Linux system Gradle version parsing. |
+| 665041d | Align test-strategy documentation with the actual tests and CI jobs. |
+
