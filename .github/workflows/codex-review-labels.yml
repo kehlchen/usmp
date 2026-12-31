@@ -24,19 +24,20 @@ concurrency:
 jobs:
   label:
     if: >-
-      github.event_name != 'issue_comment' ||
       (
-        github.event.issue.pull_request != null &&
+        github.event_name != 'issue_comment' ||
         (
-          github.event.comment.user.login == 'chatgpt-codex-connector[bot]' ||
-          contains(github.event.comment.body, '@codex')
+          github.event.issue.pull_request != null &&
+          (
+            github.event.comment.user.login == 'chatgpt-codex-connector[bot]' ||
+            contains(github.event.comment.body, '@codex')
+          )
         )
+      ) &&
+      (
+        github.event_name == 'issue_comment' ||
+        github.event.pull_request.head.repo.full_name == github.repository
       )
-    ) &&
-    (
-      github.event_name == 'issue_comment' ||
-      github.event.pull_request.head.repo.full_name == github.repository
-    )
     runs-on: ubuntu-latest
     steps:
       - name: Determine Codex review state and update labels
