@@ -86,7 +86,6 @@
       const repo=await get(API);
       const branch=repo.default_branch || "main";
       text("default-branch",branch);text("branch-name",branch);
-      text("version",buildStats.version || "Development");
       text("language",repo.language || "—");text("license",repo.license?.spdx_id || "Not specified");
       const [commits,prs,issues,branches,contributors,releases,runs,checklist,buildStats]=await Promise.all([
         get(`${API}/commits?sha=${encodeURIComponent(branch)}&per_page=100`),
@@ -95,10 +94,11 @@
         get(`${API}/branches?per_page=100`),
         optional(`${API}/contributors?per_page=100`,[]),
         optional(`${API}/releases?per_page=1`,[]),
-        optional(`${API}/actions/runs?per_page=10`,{workflow_runs:[]}),
+        optional(`${API}/actions/workflows/ci.yml/runs?per_page=1`,{workflow_runs:[]}),
         getText(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${branch}/docs/FEATURE_CHECKLIST.md`),
         optional("./build-stats.json",{})
       ]);
+      text("version",buildStats.version || "Development");
       text("commits",buildStats.commitCount==null?"—":number(buildStats.commitCount));
       text("prs",number(prs.length));
       text("issues",number(issues.filter(issue=>!issue.pull_request).length));
