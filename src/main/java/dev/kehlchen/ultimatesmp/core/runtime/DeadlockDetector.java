@@ -167,10 +167,10 @@ public final class DeadlockDetector {
             }
         }
 
+        /** Non-blocking: records the attempt and result but never adds a wait-for edge. */
         public boolean tryLock() {
-            detector.beforeAcquire(this);
             boolean acquired = delegate.tryLock();
-            if (acquired) detector.acquired(this); else detector.cancelledWait();
+            if (acquired) detector.acquired(this);
             return acquired;
         }
 

@@ -17,14 +17,10 @@ class DeadlockDetectorTest {
         CountDownLatch held = new CountDownLatch(2);
         CountDownLatch proceed = new CountDownLatch(1);
         Thread a = new Thread(() -> {
-            first.lock(); held.countDown();
-            await(proceed);
-            second.lock();
+            first.lock(); held.countDown(); await(proceed); second.lock();
         }, "deadlock-a");
         Thread b = new Thread(() -> {
-            second.lock(); held.countDown();
-            await(proceed);
-            first.lock();
+            second.lock(); held.countDown(); await(proceed); first.lock();
         }, "deadlock-b");
         a.setDaemon(true); b.setDaemon(true);
         a.start(); b.start();
@@ -45,18 +41,24 @@ class DeadlockDetectorTest {
         var lock = detector.newLock("shared");
         CountDownLatch acquired = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch contenderDone = new CountDownLatch(1);
         Thread worker = new Thread(() -> {
-            lock.lock(); lock.lock(); acquired.countDown();
-            await(release);
+            lock.lock(); lock.lock(); acquired.countDown(); await(release);
             lock.unlock(); lock.unlock();
         });
         worker.start();
         assertTrue(acquired.await(2, TimeUnit.SECONDS));
-        lock.lock();
-        lock.unlock();
+        Thread contender = new Thread(() -> {
+            lock.lock();
+            try { contenderDone.countDown(); } finally { lock.unlock(); }
+        });
+        contender.start();
+        assertFalse(lock.tryLock(), "non-blocking tryLock must fail while held");
         release.countDown();
-        worker.join(2000);
+        assertTrue(contenderDone.await(2, TimeUnit.SECONDS));
+        worker.join(2000); contender.join(2000);
         assertFalse(worker.isAlive());
+        assertFalse(contender.isAlive());
         assertNull(report.get());
     }
 
