@@ -5,7 +5,8 @@ Update this file after every completed Claude Code implementation task. Use [FEA
 ## Current state
 
 - Workspace scaffold: prepared.
-- Plugin feature implementation: not started.
+- Core foundation (module lifecycle, descriptors, dependency validation, topological startup, rollback, shutdown, diagnostics, and unit tests): implemented on `feature/core-foundation`; awaiting local/CI JDK 25 + Gradle verification.
+- Persistence, commands, GUIs, configuration loader, progression, and gameplay modules: not implemented yet.
 - Paper Docs MCP: scaffolded; run `./setup.sh` or `setup.ps1` to download docs and install dependencies.
 - Build/test CI: configured in `.github/workflows/ci.yml`; verifies compilation, unit tests, and packaging only.
 - Real Paper integration harness: not implemented; CI does not verify live server/client behavior.
@@ -31,4 +32,4 @@ Update this file after every completed Claude Code implementation task. Use [FEA
 
 ## Latest verification
 
-- Not run yet. After setup, record exact command, date, and result.
+- 2026-12-31 (`feature/core-foundation`): Local Gradle build/tests not executed in this Termux environment because JDK 25 and Gradle are not installed. Pending verification in a JDK 25 / Gradle 9.2.1 environment or GitHub Actions CI.

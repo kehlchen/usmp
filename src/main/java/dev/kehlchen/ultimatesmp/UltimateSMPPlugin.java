@@ -1,19 +1,30 @@
 package dev.kehlchen.ultimatesmp;
 
+import dev.kehlchen.ultimatesmp.bootstrap.CoreBootstrap;
+import java.time.Clock;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * Minimal bootstrap entry point for the development workspace.
- * Feature modules are intentionally not implemented in this starter file.
+ * Paper plugin entry point delegating lifecycle orchestration to {@link CoreBootstrap}.
  */
 public final class UltimateSMPPlugin extends JavaPlugin {
+    private CoreBootstrap bootstrap;
+
     @Override
     public void onEnable() {
-        getLogger().info("UltimateSMP development scaffold enabled. Core systems are not implemented yet.");
+        this.bootstrap = new CoreBootstrap(
+                getLogger(),
+                getPluginMeta().getVersion(),
+                () -> getServer().getPluginManager().disablePlugin(this),
+                Clock.systemUTC());
+        this.bootstrap.start();
     }
 
     @Override
     public void onDisable() {
-        getLogger().info("UltimateSMP development scaffold disabled.");
+        if (this.bootstrap != null) {
+            this.bootstrap.stop();
+            this.bootstrap = null;
+        }
     }
 }
