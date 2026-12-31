@@ -151,7 +151,7 @@ jobs:
           CHANGELOG="$(git log -1 --format=%B "$GITHUB_SHA")"
           jq -n \
             --arg project_id "$MODRINTH_PROJECT_ID" \
-            --arg name "Ultimate SMP $VERSION" \
+            --arg name "$SUBJECT" \
             --arg version_number "$VERSION" \
             --arg changelog "$CHANGELOG" \
             --arg version_type "$(jq -r '.modrinth.version.version_type // "alpha"' publishing/project.json)" \
