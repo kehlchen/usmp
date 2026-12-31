@@ -84,3 +84,14 @@ Do not infer the Minecraft game version from the Paper API dependency string. Th
 ## Current status
 
 **BLOCKED.** The current repository state is a development scaffold, the project version is 0.1.0-SNAPSHOT, gameplay implementation has not started, and no real Paper integration test result is recorded. Do not publish the current artifact as a playable plugin.
+
+## 8. Feature-by-feature release evidence
+
+- [ ] Read docs/FEATURE_CHECKLIST.md and identify every feature included in this release.
+- [ ] Create a release-specific feature inventory using the feature IDs from that file.
+- [ ] For every advertised feature, record implementation/code evidence.
+- [ ] For every advertised feature, record passing unit and/or real Paper integration test evidence as appropriate.
+- [ ] Verify optional features are explicitly included or excluded; unchecked optional items are not shipped.
+- [ ] Resolve every SPEC REQUIRED item before claiming the corresponding feature exists.
+- [ ] Confirm the release description does not imply that any unchecked, partial, missing, or N/A feature is available.
+- [ ] Attach the release-specific feature inventory to the release record.
