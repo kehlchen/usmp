@@ -1,0 +1,104 @@
+name: Update Repository Statistics
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: repository-statistics
+  cancel-in-progress: true
+
+jobs:
+  update-stats:
+    name: Refresh README statistics
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Update statistics in README
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 <<'PY'
+          import json
+          import os
+          import subprocess
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from pathlib import Path
+
+          repository = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+
+          def search_count(query: str) -> int:
+              params = urllib.parse.urlencode({"q": query, "per_page": 1})
+              request = urllib.request.Request(
+                  f"https://api.github.com/search/issues?{params}",
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": f"Bearer {token}",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  },
+              )
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return int(json.load(response)["total_count"])
+
+          commits = int(subprocess.check_output(
+              ["git", "rev-list", "--count", "HEAD"], text=True
+          ).strip())
+          open_prs = search_count(f"repo:{repository} is:pr is:open")
+          open_issues = search_count(f"repo:{repository} is:issue is:open")
+
+          start = "<!-- REPOSITORY_STATS_START -->"
+          end = "<!-- REPOSITORY_STATS_END -->"
+          stats = (
+              f"{start}\n"
+              f"![Commits](https://img.shields.io/badge/commits-{commits}-blue) "
+              f"![Open Pull Requests](https://img.shields.io/badge/open%20PRs-{open_prs}-purple) "
+              f"![Open Issues](https://img.shields.io/badge/open%20issues-{open_issues}-green)\n"
+              f"{end}"
+          )
+
+          readme_path = Path("README.md")
+          readme = readme_path.read_text(encoding="utf-8")
+          if start in readme and end in readme:
+              before, remainder = readme.split(start, 1)
+              _, after = remainder.split(end, 1)
+              updated = before + stats + after
+          else:
+              updated = readme.replace("# Ultimate SMP – Development Workspace",
+                                       "# Ultimate SMP – Development Workspace\n\n" + stats, 1)
+
+          if updated == readme:
+              print("Repository statistics are already up to date.")
+          else:
+              readme_path.write_text(updated, encoding="utf-8")
+              print(f"Updated stats: {commits} commits, {open_prs} open PRs, {open_issues} open issues.")
+          PY
+
+      - name: Commit updated README
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "README statistics did not change."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "docs: update repository statistics"
+          git push
