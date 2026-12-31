@@ -163,3 +163,9 @@ Das Setup-Script installiert keine globale Java- oder Claude-Code-Installation, 
 ## 8. Lizenzhinweis zu heruntergeladenen Referenzen
 
 Die PaperMC-Dokumentation wird beim Setup aus dem offiziellen `PaperMC/docs`-Repository geladen. Deren Dokumentationsinhalte stehen unter CC-BY-SA-4.0; das Repo enthält außerdem Code unter BSD-2-Clause. Die Inhalte werden nicht in dieses ZIP kopiert, sondern erst lokal beim Setup geklont. Beachte die jeweiligen Lizenzhinweise bei Weitergabe.
+
+## Publishing to Modrinth and CurseForge
+
+The project includes a publishing pack with platform descriptions, release metadata, asset requirements, and instructions for automated releases. See publishing/README.md.
+
+**Current status:** the plugin is still a development scaffold. The publishing gate is disabled until gameplay features are implemented and tested on a real Paper server. Do not distribute the current SNAPSHOT build as a functional plugin.
