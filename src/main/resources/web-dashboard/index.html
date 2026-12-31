@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Ultimate SMP community and server management dashboard preview.">
+  <title>Ultimate SMP — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./mock-data.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#overview" aria-label="Ultimate SMP home">
+        <span class="brand-mark">U<span>.</span></span>
+        <span class="brand-copy"><strong>ULTIMATE SMP</strong><small>COMMUNITY WORLD</small></span>
+      </a>
+      <div class="server-switcher">
+        <span class="server-avatar">US</span>
+        <span class="server-meta"><strong>Survival Realm</strong><small><i class="status-dot"></i> Online · 1.21.x</small></span>
+        <span class="chevron">⌄</span>
+      </div>
+      <div class="nav-section">
+        <span class="nav-label">COMMUNITY</span>
+        <nav id="public-nav">
+          <a href="#overview" data-page="overview" class="nav-link active"><span class="nav-icon">◫</span>Overview</a>
+          <a href="#goals" data-page="goals" class="nav-link"><span class="nav-icon">◎</span>Community goals</a>
+          <a href="#chapters" data-page="chapters" class="nav-link"><span class="nav-icon">⌘</span>Chapters</a>
+          <a href="#players" data-page="players" class="nav-link"><span class="nav-icon">♙</span>Players</a>
+          <a href="#leaderboards" data-page="leaderboards" class="nav-link"><span class="nav-icon">↗</span>Leaderboards</a>
+          <a href="#museum" data-page="museum" class="nav-link"><span class="nav-icon">▤</span>Museum</a>
+          <a href="#events" data-page="events" class="nav-link"><span class="nav-icon">◷</span>Events</a>
+          <a href="#history" data-page="history" class="nav-link"><span class="nav-icon">≋</span>History</a>
+        </nav>
+      </div>
+      <div class="nav-section admin-section">
+        <span class="nav-label">MANAGEMENT</span>
+        <button class="nav-link admin-entry" id="admin-toggle" type="button"><span class="nav-icon">⚙</span>Administration <span class="nav-caret">⌄</span></button>
+        <nav id="admin-nav" hidden>
+          <a href="#admin-overview" data-page="admin-overview" class="nav-link sub-link">Dashboard</a>
+          <a href="#admin-goals" data-page="admin-goals" class="nav-link sub-link">Goals</a>
+          <a href="#admin-chapters" data-page="admin-chapters" class="nav-link sub-link">Chapters</a>
+          <a href="#admin-players" data-page="admin-players" class="nav-link sub-link">Players</a>
+          <a href="#admin-events" data-page="admin-events" class="nav-link sub-link">Events</a>
+          <a href="#admin-museum" data-page="admin-museum" class="nav-link sub-link">Museum</a>
+          <a href="#admin-worldborder" data-page="admin-worldborder" class="nav-link sub-link">Worldborder</a>
+          <a href="#admin-modules" data-page="admin-modules" class="nav-link sub-link">Modules</a>
+          <a href="#admin-settings" data-page="admin-settings" class="nav-link sub-link">Server settings</a>
+        </nav>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="preview-note"><span class="preview-dot"></span><span><strong>Preview environment</strong><small>Sample data · No live connection</small></span></div>
+        <div class="user-chip"><div class="user-avatar">RK</div><span><strong>Realm Keeper</strong><small>Dashboard preview</small></span><button aria-label="Account options" class="icon-button">···</button></div>
+      </div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="mobile-menu" aria-label="Open navigation">☰</button>
+        <div class="breadcrumbs"><span>Ultimate SMP</span><b>/</b><strong id="breadcrumb-current">Overview</strong></div>
+        <div class="topbar-actions"><span class="environment-pill"><i></i> MOCK DATA</span><button class="icon-button" id="help-button" aria-label="Help">?</button><button class="top-avatar" aria-label="Profile">RK</button></div>
+      </header>
+      <section class="page-content" id="page-content" tabindex="-1"></section>
+      <footer class="footer"><span>ULTIMATE SMP <b>·</b> COMMUNITY DASHBOARD</span><span>Frontend preview <b>·</b> Data is illustrative</span></footer>
+    </main>
+  </div>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <dialog class="modal" id="app-modal" aria-labelledby="modal-title">
+    <form method="dialog" class="modal-card" id="modal-form">
+      <div class="modal-head"><div><span class="eyebrow">LOCAL PREVIEW ACTION</span><h2 id="modal-title">Edit item</h2></div><button class="icon-button" value="cancel" aria-label="Close dialog">×</button></div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-actions"><button class="button secondary" value="cancel">Cancel</button><button class="button primary" id="modal-confirm" value="default">Save preview</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
