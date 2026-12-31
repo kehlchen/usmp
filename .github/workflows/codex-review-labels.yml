@@ -389,7 +389,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       issues: write
-      pull-requests: read
+      pull-requests: write
     steps:
       - name: Wait for commit events to settle
         run: sleep 15
@@ -431,6 +431,42 @@ jobs:
 
             await github.rest.issues.createComment({
               owner, repo, issue_number: pullNumber,
-              body: `@codex review\n\n${marker}`
+              body: `@codex review\\n\\n${marker}`
+            });
+
+            // GITHUB_TOKEN-created comments do not trigger another workflow
+            // run. Set the waiting label here instead of relying on issue_comment.
+            const statusLabels = [
+              'codex-approved', 'codex-waiting', 'codex-comment',
+              'codex-unreviewed', 'codex-wating', 'codex-unreviewd',
+              'codex-commdnt'
+            ];
+            const existingLabels = await github.paginate(
+              github.rest.issues.listLabelsForRepo,
+              { owner, repo, per_page: 100 }
+            );
+            if (!existingLabels.some(item => item.name.toLowerCase() === 'codex-waiting')) {
+              try {
+                await github.rest.issues.createLabel({
+                  owner, repo, name: 'codex-waiting',
+                  color: 'FBCA04',
+                  description: 'Waiting for Codex review to complete'
+                });
+              } catch (error) {
+                if (error.status !== 422) throw error;
+              }
+            }
+            for (const name of statusLabels) {
+              if (name === 'codex-waiting') continue;
+              try {
+                await github.rest.issues.removeLabel({
+                  owner, repo, issue_number: pullNumber, name
+                });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }
+            await github.rest.issues.addLabels({
+              owner, repo, issue_number: pullNumber, labels: ['codex-waiting']
             });
             core.info(`Requested Codex review for ${expectedHead} on PR #${pullNumber}.`);
