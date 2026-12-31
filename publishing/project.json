@@ -31,13 +31,16 @@
     "do_not_auto_enable": true
   },
   "repository_facts_at_metadata_creation": {
-    "gradle_version": "0.1.0-SNAPSHOT",
-    "plugin_descriptor_version": "0.1.0-SNAPSHOT",
+    "plugin_descriptor_version": "Gradle-generated from project.version and minecraftVersion",
     "paper_api_dependency": "26.4.1.build.+",
     "java_toolchain": 25,
     "platform_target": "Paper",
     "main_class": "dev.kehlchen.ultimatesmp.UltimateSMPPlugin",
-    "feature_implementation_status": "not_started"
+    "feature_implementation_status": "not_started",
+    "minecraft_game_version": "26.4.1",
+    "plugin_api_version": "26.4.1",
+    "project_version": "0.1.0-SNAPSHOT",
+    "gradle_distribution_version": "9.2.1"
   },
   "product_boundaries": {
     "community_goals": "Shared server progression for community projects, chapters, contributor tracking, Progress Tree, and configured world-border progression.",

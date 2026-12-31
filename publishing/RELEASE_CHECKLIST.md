@@ -16,7 +16,8 @@ A release is publishable only when every required gate below is satisfied. Plann
 ## 2. Version and build gate
 
 - [ ] Choose a valid semantic version. Use a pre-release suffix for alpha/beta builds.
-- [ ] Update the Gradle project version and plugin.yml version to the same value.
+- [ ] Set the Gradle project version; plugin.yml version is generated from project.version during resource processing.
+- [ ] Confirm plugin.yml api-version matches minecraftVersion in gradle.properties.
 - [ ] The version contains no SNAPSHOT suffix.
 - [ ] Build from the exact commit intended for release.
 - [ ] Run ./gradlew clean check build successfully.

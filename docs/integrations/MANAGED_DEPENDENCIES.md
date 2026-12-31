@@ -17,8 +17,10 @@ Terralith is a world-generation datapack (and has separate mod artifacts on some
 
 Critical world-safety rule: Terralith's publisher warns that it should not be removed from an existing world and recommends using a new world/reset rather than adding it to an already-generated world. Therefore:
 
-- The setup wizard may offer Terralith during initial world setup.
-- The installer must show a prominent irreversible-world-generation warning and require explicit confirmation.
+- Terralith is optional, never required, and is not part of the default setup flow.
+- The setup wizard may display Terralith as an optional choice, but must never download or install it automatically.
+- Installation requires an explicit administrator selection and confirmation after the irreversible-world-generation warning.
+- No startup hook, background task, scheduled maintenance window, approved manifest, or default preset may auto-download or auto-install Terralith.
 - Do not offer a one-click uninstall after a world has generated chunks with Terralith.
 - Never install the Fabric/NeoForge mod artifact on Paper.
 - If the selected version is incompatible with the server's Minecraft version, block installation.
@@ -87,7 +89,9 @@ Use explicit confirmation GUI for destructive/world-affecting actions. Separate 
 
 ## Automatic behavior
 
-"Automatically downloaded" means the plugin can resolve and download an administrator-approved manifest entry during setup or an explicitly configured maintenance window. It does **not** mean silently downloading arbitrary community plugins, executing code without approval, or hot-loading JARs. Provide `manual`, `approved-manifest`, and `disabled` policies. Default to `approved-manifest` only for pinned, pre-approved entries; require confirmation for new projects and major updates.
+The default policy is `manual`. Metadata searches and update checks may run without approval, but no artifact may be downloaded, staged, installed, or updated in the background. Every artifact installation and update requires an explicit administrator action and confirmation.
+
+Terralith is always optional and manual, including when it appears in a built-in manifest. It must never be treated as a required dependency or installed by startup, scheduled maintenance, a preset, or an approved-manifest background process.
 
 ## Tests
 

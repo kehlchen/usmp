@@ -192,6 +192,22 @@ Only start these after the corresponding service/API exists. If it does not exis
 - **Scope:** Ensure a player's XP reward for one advancement can be granted only once, including retry/restart scenarios.
 - **Acceptance:** Tests prove duplicate completion events do not grant duplicate XP; no custom levels, ranks, items, or other rewards.
 
+### ADV-T03 – Design the vanilla advancement datapack replacement
+- **Size:** S
+- **Good fit:** ChatGPT / Kimi
+- **Checklist:** ADV-01, ADV-10
+- **Dependencies:** ADR 0005 and target Minecraft datapack format research
+- **Scope:** Produce a technical design and compatibility matrix for replacing vanilla advancement definitions through a plugin-managed datapack. Preserve recipe unlocks, third-party namespaces, rollback, and module-disable behavior.
+- **Acceptance:** The design cites target Paper API limits, identifies the exact managed files, includes a real-client test plan, and does not use NMS, reflection, packet interception, or deprecated UnsafeValues removal methods.
+
+### ADV-T04 – Design crash-safe vanilla XP reward delivery
+- **Size:** S
+- **Good fit:** ChatGPT / DeepSeek
+- **Checklist:** ADV-06
+- **Dependencies:** advancement persistence and reward service
+- **Scope:** Define the durable grant journal/marker and recovery protocol across separate player-data and plugin-database persistence boundaries.
+- **Acceptance:** Document every crash window, define how duplicate and lost XP are prevented, and add fault-injection test cases. If exactly-once delivery cannot be guaranteed with the supported API, document the limitation and request an explicit product decision.
+
 ### GOAL-T01 – Add Goal definition validation tests
 - **Size:** S
 - **Good fit:** DeepSeek / Kimi

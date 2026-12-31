@@ -412,6 +412,9 @@ Acceptance criteria:
 - [ ] All intended vanilla advancement IDs/tabs are inventoried.
 - [ ] Each vanilla advancement is explicitly replaced, mapped to a redesigned equivalent, or intentionally omitted.
 - [ ] A coverage matrix proves that no unintended default vanilla tab/content remains.
+- [ ] Replacement uses a versioned plugin-managed datapack, not iterator mutation or deprecated UnsafeValues removal methods.
+- [ ] Vanilla recipe unlocks remain functional when player-facing vanilla advancement content is replaced or hidden.
+- [ ] Disabling the module removes only plugin-owned overrides and restores vanilla advancement behavior.
 - [ ] Duplicate toasts and duplicate progress from old vanilla definitions are prevented.
 - [ ] Vanilla recipes, structures, mobs, dimensions, statistics, and gameplay mechanics remain intact.
 - [ ] Unrelated third-party plugin/datapack advancement namespaces follow a documented allow-list/preservation policy.
@@ -485,7 +488,7 @@ Acceptance criteria:
 - [ ] Each advancement can define an optional non-negative integer XP-point reward; the default is zero.
 - [ ] XP is granted through the normal Minecraft player experience system.
 - [ ] XP is awarded once per player per advancement.
-- [ ] Reward completion state is persisted atomically or with an equivalent idempotent design.
+- [ ] A durable grant journal/marker and recovery protocol prevent duplicate or lost XP across crashes between player XP persistence and plugin-ledger updates; fault-injection tests cover each crash boundary.
 - [ ] Reconnects, restarts, duplicate events, reloads, or replay cannot award XP twice.
 - [ ] Definition changes do not repay an already claimed reward.
 - [ ] No item, money, rank, permission, command, cosmetic, skill point, custom level, or other reward is attached to a Minecraft advancement.
@@ -543,6 +546,7 @@ Acceptance criteria:
 - [ ] Vanilla gameplay still works normally.
 - [ ] Third-party advancement compatibility follows the documented policy.
 - [ ] Restart, reconnect, resource reload, and plugin reload behavior are tested.
+- [ ] Datapack installation, upgrade, disable, rollback, recipe unlocks, and third-party namespace preservation are verified on the target Paper/client version.
 - [ ] If full replacement is not possible with supported APIs, limitations and the chosen alternative are documented accurately.
 
 ---
@@ -1191,7 +1195,7 @@ Acceptance criteria:
 - [ ] Project details show content type, loader/platform, game version, version, publisher/license metadata, and compatibility warnings where available.
 - [ ] Administrators can install, check for updates, update, inspect installed versions, and roll back where safe.
 - [ ] Search, download, and API work are asynchronous and bounded.
-- [ ] Every install/update/rollback requires explicit owner approval according to policy.
+- [ ] Every install/update/rollback requires explicit owner approval and confirmation; no background artifact installation is permitted.
 - [ ] All operations are audited.
 - [ ] GUI input paths are validated against spoofing and inventory manipulation.
 - [ ] Tests cover permissions, approval, failures, and action history.
@@ -1248,6 +1252,8 @@ Acceptance criteria:
 - [ ] The interface recommends installation before world creation/chunk generation.
 - [ ] Because removal from a generated world is unsafe, one-click removal is disabled after world generation may have occurred.
 - [ ] The system does not promise retroactive regeneration or safe migration of existing chunks.
+- [ ] Terralith is optional and never required by default setup.
+- [ ] Terralith is never auto-downloaded or auto-installed, including from a built-in manifest or scheduled task; every install requires explicit admin selection and confirmation.
 - [ ] Tests verify artifact-type filtering, version match, warnings, and removal safeguards.
 
 ---

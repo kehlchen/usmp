@@ -88,7 +88,8 @@ Only upload the final runtime plugin JAR produced by the Gradle build. Do not up
 
 The artifact must:
 - Contain plugin.yml and the expected main class.
-- Have a release version matching the Gradle project version and plugin descriptor version.
+- Have a release version matching the Gradle project version and Gradle-generated plugin descriptor version.
+- Have plugin.yml api-version match minecraftVersion in gradle.properties.
 - Not contain SNAPSHOT in its version.
 - Be built from the exact commit/tag being released.
 - Pass ./gradlew clean check build.

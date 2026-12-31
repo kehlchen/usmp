@@ -1,5 +1,7 @@
 # Chapters and Community Goal Tree
 
+Use the `goal-system-design` skill for this community Goal task. Keep the personal Minecraft advancement system separate.
+
 Read docs/PRODUCT_SPEC.md and docs/PROGRESSION_DESIGN.md before making changes. This task concerns community Goals and chapter progression, not Minecraft advancements.
 
 Implement chapter evaluation and the community Goal dependency/tree model:

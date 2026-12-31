@@ -4,52 +4,72 @@
 
 - JDK 25 (verify with `java -version` and `javac -version`).
 - Git.
-- Python 3.10+.
-- Claude Code installed and authenticated.
+- Python 3.10+ (Paper Docs MCP).
 - IntelliJ IDEA or another Java IDE (optional but recommended).
+- Claude Code is optional; the repository prompts can be used by other coding agents.
 
-The setup scripts do not install global developer tools or modify system package managers.
+The setup scripts do not install global developer tools or modify system package managers. If JDK 25 is missing, documentation setup continues but Gradle/Javadoc setup is skipped. Install/select JDK 25 and rerun the setup script.
 
-## Paper API target
+## Clone and setup
 
-The workspace currently targets `paperApiVersion=26.4.1.build.+` with Java 25 based on the current official Paper project setup example. Confirm this matches your intended server version before coding. Edit `gradle.properties` to change it.
+```bash
+git clone https://github.com/kehlchen/usmp.git
+cd usmp
+./setup.sh
+```
 
-## GitHub
+On Windows PowerShell:
 
-1. Create an empty repository on GitHub.
-2. Run `git init` if this workspace is not already a Git repository.
-3. Add your remote: `git remote add origin <your-repository-url>`.
-4. Create the first branch/commit after reviewing the scaffold.
-5. Push manually.
-6. In GitHub Settings, enable a Ruleset/branch protection for `main`:
-   - require pull requests (optional for solo development but recommended)
-   - require status checks (`build-and-test`)
-   - block force pushes
-   - block branch deletion
-7. Configure repository Actions permissions to the minimum needed.
+```powershell
+git clone https://github.com/kehlchen/usmp.git
+Set-Location .\usmp
+.\setup.ps1
+Copy-Item .mcp.windows.json .mcp.json -Force
+```
 
-Do not put a GitHub token in this repository. Use `gh auth login` or Git Credential Manager.
+The repository already contains the plain source files. Do not unpack a workspace archive, run a bootstrap importer, initialize a second repository, or create a new remote for the canonical project.
 
-## Claude Code
+## Version configuration
 
-1. Install Claude Code using the official current instructions for your OS.
-2. Run `claude` from the workspace root.
-3. Approve the project-level `paper-docs` MCP server when prompted.
-4. Run `/mcp` and check `paper-docs` tools.
-5. If the server is not available, run `scripts/run-paper-docs-mcp.sh` manually to inspect Python errors; then restart Claude Code.
-6. Start with `prompts/00_MASTER_BOOTSTRAP.md`.
+- `minecraftVersion` is the intended Minecraft game version used for plugin metadata.
+- `paperApiVersion` is the Paper API dependency coordinate used by Gradle.
+- `javaVersion` is the Java toolchain version.
+
+These values are related but not interchangeable. The dependency coordinate alone is not proof of supported server versions. Change the values together only after checking the matching Paper documentation and running a compatible server test.
+
+## GitHub workflow
+
+1. Work on a feature branch.
+2. Open a pull request against `main`.
+3. Require the `build-and-test` check before merge.
+4. Keep Actions permissions read-only unless a workflow has a separately reviewed need.
+5. Do not add a workflow that imports archives and pushes generated content directly to `main`.
+
+Do not put a GitHub token in this repository. Use GitHub's authenticated CLI or credential manager if needed.
+
+## Claude Code and other agents
+
+For Claude Code:
+1. Start Claude Code from the repository root.
+2. Approve the project-level `paper-docs` MCP server if prompted.
+3. Run `/mcp` and verify the Paper documentation tools.
+4. Start with `prompts/00_MASTER_BOOTSTRAP.md` only if you want an overall repository plan.
+
+Other coding agents can use `AGENTS.md`, `docs/AGENT_TASKS.md`, and the focused prompt files. Delegate one bounded task at a time.
 
 ## IntelliJ IDEA
 
-1. Open the workspace as a Gradle project.
+1. Open the repository as a Gradle project.
 2. Set Project SDK to JDK 25.
 3. Ensure Gradle JVM also uses JDK 25.
 4. Reload Gradle.
-5. Run `./gradlew printPaperConfiguration`, `./gradlew test`, and `./gradlew build`.
+5. Run `./gradlew clean check`.
 
 ## Real Paper integration server
 
-Create a separate local test server using a Paper build matching `paperApiVersion`. Never use a production world for tests. Accept the EULA only after reviewing Minecraft's EULA. Store test server data outside Git or under ignored paths.
+Create a separate local test server using a Paper build matching the target Minecraft version. Never use a production world for tests. Store test server data outside Git or under ignored paths. Accept the EULA only after reviewing Minecraft's EULA.
+
+The current CI workflow runs the Gradle build and unit tests. It does not start a Paper server. Real Paper integration testing remains a separate release requirement.
 
 ## Web dashboard (later)
 

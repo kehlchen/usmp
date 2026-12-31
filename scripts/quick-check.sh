@@ -2,5 +2,12 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-[[ -x ./gradlew ]] || { echo "Gradle wrapper not found. Run ./setup.sh first." >&2; exit 1; }
-./gradlew --no-daemon test
+if [[ -x ./gradlew ]]; then
+  GRADLE=(./gradlew)
+elif command -v gradle >/dev/null 2>&1; then
+  GRADLE=("$(command -v gradle)")
+else
+  echo "Gradle wrapper/system Gradle not found. Install JDK 25 and run ./setup.sh." >&2
+  exit 1
+fi
+"${GRADLE[@]}" --no-daemon clean check

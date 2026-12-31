@@ -2,7 +2,7 @@
 
 Read `CLAUDE.md`, `AGENTS.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/SECURITY_MODEL.md`, and `docs/integrations/MANAGED_DEPENDENCIES.md`, plus the `managed-dependencies` skill.
 
-Implement a modular managed-dependency system for administrator-approved third-party Paper plugins and world datapacks. Start with Modrinth as the provider. This task is not permission to silently install arbitrary projects or execute downloaded code without owner approval.
+Implement a modular managed-dependency system for administrator-approved third-party Paper plugins and world datapacks. Start with Modrinth as the provider. This task is not permission to silently install arbitrary projects or execute downloaded code without owner approval. The default policy is manual: metadata searches and update checks may run, but artifact downloads/installs/updates require explicit administrator action and confirmation.
 
 ## Scope
 - Provider abstraction with Modrinth API v2 implementation.
@@ -14,12 +14,13 @@ Implement a modular managed-dependency system for administrator-approved third-p
 - Runtime module integration and permissions.
 
 ## Terralith must be handled correctly
-Terralith on Paper is a datapack. Resolve its Modrinth project slug `terralith` using the datapack artifact/platform, never a Fabric/Forge/NeoForge mod JAR. Match the exact server Minecraft version. Show an irreversible world-generation warning. Recommend installation before creating the world. Since the publisher warns not to remove it from an existing world, disable one-click removal after world generation may have occurred. Do not promise safe migration or retroactive regeneration.
+Terralith is optional, never required, and must never be auto-downloaded or auto-installed, including from a built-in manifest or scheduled task. It requires explicit administrator selection and confirmation every time. Terralith on Paper is a datapack. Resolve its Modrinth project slug `terralith` using the datapack artifact/platform, never a Fabric/Forge/NeoForge mod JAR. Match the exact server Minecraft version. Show an irreversible world-generation warning. Recommend installation before creating the world. Since the publisher warns not to remove it from an existing world, disable one-click removal after world generation may have occurred. Do not promise safe migration or retroactive regeneration.
 
 ## Critical safety rules
 - Never hot-load or hot-unload Paper plugin JARs. Stage JARs in a pending directory and require a restart.
 - Datapacks are installed into a selected world's `datapacks/` directory; explain reload/restart needs.
-- New external projects and major updates require explicit server-owner approval.
+- Every install and update requires explicit administrator action and confirmation; do not provide an automatic-install policy.
+- New external projects require explicit server-owner approval.
 - Never download from arbitrary URLs supplied by untrusted users.
 - Validate redirects and reject private/loopback/link-local destinations.
 - Prevent zip-slip, path traversal, symlink extraction and decompression bombs.

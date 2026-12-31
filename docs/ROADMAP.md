@@ -14,6 +14,7 @@ This is a dependency-aware roadmap, not a promise that every optional feature be
 
 ## Minecraft advancement redesign
 
+- [ ] Implement and verify the managed datapack replacement strategy from ADR 0005, including recipe unlock preservation and third-party namespace compatibility.
 - [ ] Inventory all vanilla advancement IDs and create a replacement/omission coverage matrix
 - [ ] Define data-driven advancement schema compatible with vanilla criteria/requirements
 - [ ] Build redesigned tabs/tree, parent-child relationships, task/goal/challenge frames

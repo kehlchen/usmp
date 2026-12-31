@@ -3,7 +3,9 @@
 ## Product rules
 
 - The server-wide progression is shared. A new player inherits already unlocked chapters and does not replay completed community requirements.
-- Read docs/ADVANCEMENT_SYSTEM.md before changing Minecraft advancement behavior.
+- Read docs/ADVANCEMENT_SYSTEM.md and ADR 0005 before changing Minecraft advancement behavior.
+- Vanilla advancement replacement must use the versioned, plugin-managed datapack strategy. Do not attempt to remove built-in vanilla definitions through advancement iterator mutation, deprecated UnsafeValues removal methods, NMS, reflection, or packet interception.
+- Preserve vanilla recipe unlocks and unrelated third-party namespaces; verify install, disable, rollback, and client-visible behavior on the target server.
 - Minecraft advancements are vanilla-style personal milestones, completely redesigned for Ultimate SMP; they are not community Goals.
 - Minecraft advancement progress is per player UUID. There is no global SERVER advancement scope in this system.
 - Minecraft advancement completion grants vanilla XP points only, once per player per advancement.
@@ -67,5 +69,7 @@
 - Treat downloaded plugin JARs as executable code and never install them silently or hot-load them.
 - Prefer pinned, owner-approved Modrinth versions; verify compatibility, project type, license metadata and SHA-512.
 - Datapacks are world-scoped. World-generation datapacks must be installed before world creation/chunk generation whenever possible.
+- Terralith is optional, never required, and must never be auto-downloaded or auto-installed. Installation always requires explicit administrator selection and confirmation.
 - Terralith is a Paper datapack and has an explicit non-removal warning for generated worlds. Preserve this warning in every UI/command flow.
+- External artifact installation policy defaults to manual. Metadata checks may run, but downloads/staging/installs/updates require explicit administrator action and confirmation.
 - Apply bounded downloads, HTTPS/redirect validation, SSRF protection, archive traversal/decompression-bomb defenses, atomic writes, backups and audit logs.

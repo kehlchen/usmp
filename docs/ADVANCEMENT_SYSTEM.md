@@ -8,6 +8,21 @@ Goals remain a separate Ultimate SMP progression feature. They continue to contr
 
 The new advancement experience should feel like a polished, purpose-built advancement pack/plugin: a curated tree, useful categories, clear descriptions, custom icons, hidden discoveries, challenges, and meaningful XP rewards. It should replace the default vanilla advancement content rather than add a second, overlapping progression tree.
 
+## Implementation constraint and selected approach
+
+Paper's public API does not provide a supported way to remove built-in vanilla advancement definitions through the server advancement iterator. The iterator documentation states that advancements cannot be removed from it. The deprecated `UnsafeValues.removeAdvancement()` method is not a general-purpose vanilla namespace removal API; it only applies to advancements previously loaded through the corresponding UnsafeValues load API. See the [Paper Server Javadocs](https://jd.papermc.io/paper/26.4.1/org/bukkit/Server.html) and [UnsafeValues Javadocs](https://jd.papermc.io/paper/26.4.1/org/bukkit/UnsafeValues.html).
+
+The selected implementation direction is a versioned, plugin-managed datapack that overrides the intended `minecraft` advancement definitions and supplies Ultimate SMP definitions in its own namespace. Do not use NMS, reflection, packet interception, iterator mutation, or deprecated UnsafeValues removal methods as a shortcut. The exact target-version datapack format and activation lifecycle must be verified before implementation.
+
+- Preserve vanilla recipe-unlock behavior; test recipe unlocking with the replacement active.
+- Preserve unrelated third-party advancement namespaces. Only touch files explicitly owned by the Ultimate SMP manifest.
+- Back up and version the managed datapack. Updates, rollback, module disable, and removal must affect only files owned by Ultimate SMP.
+- If safe live reload is not verified, require a server restart and report the pending state.
+- Disabling the module must restore vanilla advancement behavior without leaving a partial override.
+- Real Paper server and real Minecraft client testing is mandatory before claiming full replacement.
+
+See [ADR 0005](decisions/0005-datapack-based-advancement-replacement.md) for the recorded decision.
+
 ## 1. Core behavior
 
 - Redesign the vanilla advancement content across the normal Minecraft tabs (for example Minecraft, Nether, The End, Adventure, and Husbandry), or replace those tabs with an equally intuitive curated structure.
@@ -28,6 +43,7 @@ Advancement completion may grant vanilla Minecraft experience points (XP points)
 - Do not grant items, money, permissions, commands, cosmetics, skill points, or other reward types from this advancement system.
 - Do not implement advancement tiers or a level progression.
 - XP must be awarded idempotently: reconnects, restarts, duplicate events, reloads, or reprocessing completion must never award it twice.
+- Player XP and the plugin database are separate persistence stores. A database transaction alone cannot guarantee exactly-once delivery across a crash between changing player XP and recording the reward as delivered. Require a durable grant journal/marker and a tested save/reconciliation protocol; document the limitation if the supported API cannot prove the guarantee.
 - If an advancement definition changes after a player completed it, do not pay the XP again. An explicit admin reset/regrant tool, if ever added, must be permission-protected and audited.
 
 Note: Minecraft's vanilla XP points naturally fill the vanilla XP bar and can cross vanilla XP level thresholds. This project does not add its own level system or grant a named/custom level reward.

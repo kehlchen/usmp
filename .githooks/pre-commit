@@ -2,13 +2,20 @@
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
+
 if [[ "${USMP_SKIP_COMMIT_TESTS:-0}" == "1" ]]; then
   echo "[UltimateSMP] Commit tests skipped via USMP_SKIP_COMMIT_TESTS=1" >&2
   exit 0
 fi
-if [[ ! -x ./gradlew ]]; then
-  echo "[UltimateSMP] Gradle wrapper missing. Run setup.sh before committing." >&2
-  exit 1
+
+if [[ -x ./gradlew ]]; then
+  GRADLE=(./gradlew)
+elif command -v gradle >/dev/null 2>&1; then
+  GRADLE=("$(command -v gradle)")
+else
+  echo "[UltimateSMP] No Gradle wrapper/system Gradle found; local tests skipped. CI must pass before merge." >&2
+  exit 0
 fi
-echo "[UltimateSMP] Running ./gradlew test before commit..." >&2
-./gradlew --no-daemon test
+
+echo "[UltimateSMP] Running Gradle tests before commit..." >&2
+"${GRADLE[@]}" --no-daemon test

@@ -1,5 +1,7 @@
 # Community Goal Engine and State Machine
 
+Use the `goal-system-design` skill for this community Goal task. Keep the personal Minecraft advancement system separate.
+
 Read CLAUDE.md, AGENTS.md, docs/PRODUCT_SPEC.md, docs/PROGRESSION_DESIGN.md, docs/TECHNICAL_ARCHITECTURE.md, and the current repository state before implementation.
 
 This task is about Ultimate SMP community Goals, not Minecraft advancements. Minecraft advancements are the redesigned vanilla-style per-player tree documented in docs/ADVANCEMENT_SYSTEM.md and must remain separate.
