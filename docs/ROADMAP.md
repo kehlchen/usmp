@@ -1,6 +1,6 @@
 # Roadmap
 
-This is a dependency-aware roadmap, not a promise that every optional feature belongs in the first release.
+This is a dependency-aware roadmap, not a promise that every optional feature belongs in the first release. For the individual feature definitions and testable acceptance criteria, see [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).
 
 ## Foundation
 

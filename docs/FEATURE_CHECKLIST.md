@@ -987,6 +987,23 @@ Before implementation:
 - [ ] Add acceptance tests for every approved team action.
 - [ ] Do not advertise or implement unspecified team behavior by assumption.
 
+## SHOP-01 – Player shops (SPEC REQUIRED)
+
+**Purpose:** The roadmap lists Player Shops as an optional system, but the current product specification does not define the intended shop model or transaction rules.
+
+Before implementation:
+- [ ] Decide whether shops are physical player-owned shops, a GUI market, chest/container shops, or a combination.
+- [ ] Define how a player creates, edits, suspends, and removes a shop.
+- [ ] Define supported item identity, stock custody, listing quantity, and stock replenishment rules.
+- [ ] Define whether prices use the optional SMP currency, physical items, or both.
+- [ ] Define fees/taxes, price limits, transaction history, and refund behavior if any.
+- [ ] Define owner, buyer, staff, and offline-player permissions.
+- [ ] Define world/region restrictions and protection against shop placement abuse.
+- [ ] Define atomic stock-and-payment transactions, including disconnect, full inventory, restart, and concurrent purchase behavior.
+- [ ] Define how shops interact with player warps, teams, statistics, and audit history.
+- [ ] Add security tests for spoofed items, double purchases, double-spend, stock duplication, and rollback.
+- [ ] Do not implement or advertise a player-shop feature until its design has been approved and its acceptance tests pass.
+
 ## COS-01 – Chat styling and titles
 
 **Purpose:** Provide cosmetic identity options without gameplay advantages.
@@ -1373,7 +1390,7 @@ Before preparing a release, create a release-specific inventory using this table
 | WORLDRULE-01 to WORLDRULE-02 / COREPROTECT-01 | [ ] | [ ] | [ ] | [ ] | |
 | PVP-01 / MSG-01 to MSG-03 / NOTEBOOK-01 | [ ] | [ ] | [ ] | [ ] | |
 | QOL-01 to QOL-13 | [ ] | [ ] | [ ] | [ ] | |
-| STATS-01 to STATS-03 / ECON-01 / TRADE-01 / TEAM-01 | [ ] | [ ] | [ ] | [ ] | |
+| STATS-01 to STATS-03 / ECON-01 / TRADE-01 / TEAM-01 / SHOP-01 | [ ] | [ ] | [ ] | [ ] | |
 | COS-01 to COS-02 / EVENT-01 to EVENT-03 | [ ] | [ ] | [ ] | [ ] | |
 | DRAGON-01 / WEB-01 to WEB-03 | [ ] | [ ] | [ ] | [ ] | |
 | ADMIN-01 / BACKUP-01 | [ ] | [ ] | [ ] | [ ] | |
