@@ -1,5 +1,9 @@
 # Ultimate SMP – Development Workspace
 
+<!-- REPOSITORY_STATS_START -->
+![Commits](https://img.shields.io/badge/commits-updating-blue) ![Open Pull Requests](https://img.shields.io/badge/open%20PRs-updating-purple) ![Open Issues](https://img.shields.io/badge/open%20issues-updating-green)
+<!-- REPOSITORY_STATS_END -->
+
 Dieses Repository enthält den Entwicklungs-Workspace für **Ultimate SMP**. Es ist ein Projektstartpunkt mit Spezifikationen, Entwicklungswerkzeugen und einem minimalen Paper-Plugin-Grundgerüst – noch kein fertiges SMP-Plugin.
 
 Die Dateien liegen direkt im Git-Repository. Es gibt keinen Workspace-Import und kein ZIP-Bootstrap-Verfahren.
