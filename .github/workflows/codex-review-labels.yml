@@ -1,12 +1,10 @@
 name: Codex review labels
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
   issue_comment:
     types: [created, edited]
-  pull_request_review:
-    types: [submitted]
 
 # This workflow only reads PR metadata and updates labels. It never checks out
 # or executes code from the pull request.
@@ -34,8 +32,8 @@ jobs:
         )
       ) &&
       (
-        github.event_name != 'pull_request_review' ||
-        github.event.review.user.login == 'chatgpt-codex-connector[bot]'
+        github.event_name != 'pull_request' ||
+        github.event.pull_request.head.repo.full_name == github.repository
       )
     runs-on: ubuntu-latest
     steps:
@@ -47,11 +45,9 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const codexLogin = 'chatgpt-codex-connector[bot]';
-            const reviewUrl = context.payload.review?.pull_request_url ?? '';
             const issueNumber = Number(
               context.payload.pull_request?.number ??
-              context.payload.issue?.number ??
-              reviewUrl.split('/').pop()
+              context.payload.issue?.number
             );
 
             if (!Number.isSafeInteger(issueNumber) || issueNumber <= 0) {
