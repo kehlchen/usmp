@@ -13,13 +13,14 @@ Read these files before doing anything:
 - docs/MODULE_CATALOG.md
 - docs/ROADMAP.md
 - docs/IMPLEMENTATION_STATUS.md
+- docs/FEATURE_CHECKLIST.md
 - docs/ADVANCEMENT_SYSTEM.md
 - docs/PROGRESSION_DESIGN.md
 - publishing/project.json
 - publishing/RELEASE_CHECKLIST.md
 - the two platform description files in publishing/
 
-The implementation and tests are authoritative for what exists. Roadmap documents describe plans, not shipped features.
+The implementation and tests are authoritative for what exists. Roadmap documents and docs/FEATURE_CHECKLIST.md describe requirements/plans, not shipped features. Before preparing release copy, build a release-specific inventory from every relevant feature ID in docs/FEATURE_CHECKLIST.md and attach code/test evidence. Do not infer completion from checked-looking documentation alone.
 
 ## Current repository state
 

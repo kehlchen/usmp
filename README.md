@@ -169,3 +169,7 @@ Die PaperMC-Dokumentation wird beim Setup aus dem offiziellen `PaperMC/docs`-Rep
 The project includes a publishing pack with platform descriptions, release metadata, asset requirements, and instructions for automated releases. See publishing/README.md.
 
 **Current status:** the plugin is still a development scaffold. The publishing gate is disabled until gameplay features are implemented and tested on a real Paper server. Do not distribute the current SNAPSHOT build as a functional plugin.
+
+## Complete feature checklist
+
+The detailed implementation and acceptance checklist is maintained in `docs/FEATURE_CHECKLIST.md`. It covers every planned feature with stable IDs, required behavior, and testable acceptance criteria. The checklist is a specification, not proof that the features already exist. Update it alongside `docs/IMPLEMENTATION_STATUS.md`; release descriptions must include only items verified as implemented and tested.

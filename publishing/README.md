@@ -96,3 +96,7 @@ The artifact must:
 - Have a matching changelog and verified SHA-512 hash.
 
 The current repository does not meet these requirements yet. See RELEASE_CHECKLIST.md before enabling publishing.
+
+## Feature-level release evidence
+
+Use `docs/FEATURE_CHECKLIST.md` as the detailed feature inventory. Each advertised capability must map to a feature ID whose implementation and acceptance tests have been verified for the exact release. The checklist itself is a specification, not evidence that a feature is shipped.
