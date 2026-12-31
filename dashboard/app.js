@@ -83,7 +83,7 @@
       text("default-branch",branch);text("branch-name",branch);
       text("version",repo.description?.includes("SNAPSHOT")?"0.1.0-SNAPSHOT":"Development");
       text("language",repo.language || "—");text("license",repo.license?.spdx_id || "Not specified");
-      const [commits,prs,issues,branches,contributors,releases,runs,checklist]=await Promise.all([
+      const [commits,prs,issues,branches,contributors,releases,runs,checklist,buildStats]=await Promise.all([
         get(`${API}/commits?sha=${encodeURIComponent(branch)}&per_page=8`),
         get(`${API}/pulls?state=open&per_page=8`),
         get(`${API}/issues?state=open&per_page=8`),
@@ -91,12 +91,11 @@
         optional(`${API}/contributors?per_page=100`,[]),
         optional(`${API}/releases?per_page=1`,[]),
         optional(`${API}/actions/runs?per_page=10`,{workflow_runs:[]}),
-        get(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${branch}/docs/FEATURE_CHECKLIST.md`)
+        get(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${branch}/docs/FEATURE_CHECKLIST.md`),
+        optional("./build-stats.json",{})
       ]);
-      text("commits",number(repo.size>=0?Number((await optional(`${API}/commits?sha=${encodeURIComponent(branch)}&per_page=1`,[]))[0]?.commit?.comment_count ?? 0):0));
-      // GitHub's unauthenticated API does not expose a total commit count reliably; use the repository's visible commit history link instead.
-      text("commits","View history");
-      text("prs",number(repo.open_issues_count>=0?prs.length:prs.length));
+      text("commits",buildStats.commitCount==null?"—":number(buildStats.commitCount));
+      text("prs",number(prs.length));
       text("issues",number(issues.filter(issue=>!issue.pull_request).length));
       text("contributors",number(contributors.length));
       text("branch-count",number(branches.length));
@@ -114,5 +113,5 @@
   }
   $("refresh").addEventListener("click",refresh);
   refresh();
-  window.setInterval(refresh,5*60*1000);
+  window.setInterval(refresh,15*60*1000);
 })();
