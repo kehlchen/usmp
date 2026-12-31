@@ -81,12 +81,12 @@
       const repo=await get(API);
       const branch=repo.default_branch || "main";
       text("default-branch",branch);text("branch-name",branch);
-      text("version",repo.description?.includes("SNAPSHOT")?"0.1.0-SNAPSHOT":"Development");
+      text("version",buildStats.version || "Development");
       text("language",repo.language || "—");text("license",repo.license?.spdx_id || "Not specified");
       const [commits,prs,issues,branches,contributors,releases,runs,checklist,buildStats]=await Promise.all([
-        get(`${API}/commits?sha=${encodeURIComponent(branch)}&per_page=8`),
-        get(`${API}/pulls?state=open&per_page=8`),
-        get(`${API}/issues?state=open&per_page=8`),
+        get(`${API}/commits?sha=${encodeURIComponent(branch)}&per_page=100`),
+        get(`${API}/pulls?state=open&per_page=100`),
+        get(`${API}/issues?state=open&per_page=100`),
         get(`${API}/branches?per_page=100`),
         optional(`${API}/contributors?per_page=100`,[]),
         optional(`${API}/releases?per_page=1`,[]),
