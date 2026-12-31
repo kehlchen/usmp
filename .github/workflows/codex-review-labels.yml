@@ -413,10 +413,6 @@ jobs:
               core.info('A newer commit is already on this PR; skipping this stale event.');
               return;
             }
-            if (pullRequest.draft) {
-              core.info('PR is a draft; skipping automatic Codex review.');
-              return;
-            }
             if (pullRequest.head.repo?.full_name !== `${owner}/${repo}`) {
               core.info('Fork PR; skipping automatic review request.');
               return;
