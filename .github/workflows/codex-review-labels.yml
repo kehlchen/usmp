@@ -47,10 +47,11 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const codexLogin = 'chatgpt-codex-connector[bot]';
+            const reviewUrl = context.payload.review?.pull_request_url ?? '';
             const issueNumber = Number(
               context.payload.pull_request?.number ??
               context.payload.issue?.number ??
-              context.payload.review?.pull_request_url?.match(/\\/pulls\\/(\\d+)$/)?.[1]
+              reviewUrl.split('/').pop()
             );
 
             if (!Number.isSafeInteger(issueNumber) || issueNumber <= 0) {
@@ -101,7 +102,7 @@ jobs:
                 if (inString) {
                   if (escaped) {
                     escaped = false;
-                  } else if (char === '\\\\') {
+                  } else if (char === String.fromCharCode(92)) {
                     escaped = true;
                   } else if (char === '"') {
                     inString = false;
@@ -177,10 +178,10 @@ jobs:
 
               const receipt = receipts[0];
               if (receipt) {
-                if (/:findings\\s*-->/.test(receipt.body)) {
+                if (receipt.body.includes(':findings -->')) {
                   label = 'codex-comment';
                   reason = 'Codex submitted a review receipt containing findings.';
-                } else if (/didn't find any major issues/i.test(receipt.body)) {
+                } else if (receipt.body.toLowerCase().includes("didn't find any major issues")) {
                   label = 'codex-approved';
                   reason = 'Codex reported no major issues.';
                 }
@@ -224,8 +225,8 @@ jobs:
               }
             }
 
-            // Remove the old misspelled label from the repository after the
-            // corrected label exists. No open issue or PR currently uses it.
+            // Remove the old misspelled label. No open issue or PR currently
+            // uses it, so deleting it cannot discard an active status.
             const legacyLabel = 'codex-wating';
             try {
               await github.rest.issues.deleteLabel({
