@@ -399,8 +399,16 @@ jobs:
       - name: Request Codex review for the latest commit
         uses: actions/github-script@v7
         with:
-          github-token: ${{ github.token }}
+          # Use a user-authenticated token so the Codex integration receives
+          # a human-authored @codex request. Configure CODEX_REVIEW_TOKEN in
+          # repository Actions secrets; GITHUB_TOKEN is only a fallback.
+          github-token: ${{ secrets.CODEX_REVIEW_TOKEN || github.token }}
+          env:
+            CODEX_REVIEW_TOKEN: ${{ secrets.CODEX_REVIEW_TOKEN }}
           script: |
+            if (!process.env.CODEX_REVIEW_TOKEN) {
+              core.warning('CODEX_REVIEW_TOKEN is not configured. The request will be posted as github-actions[bot], which may not trigger Codex.');
+            }
             const { owner, repo } = context.repo;
             const pullNumber = context.payload.pull_request.number;
             const expectedHead = context.payload.pull_request.head.sha;
