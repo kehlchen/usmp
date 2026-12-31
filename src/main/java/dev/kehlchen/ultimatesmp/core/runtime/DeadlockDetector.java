@@ -56,8 +56,14 @@ public final class DeadlockDetector {
             }
         }
         if (report != null) {
-            try { reporter.accept(report); } catch (RuntimeException ignored) {
-                // A diagnostic callback must not alter application lock semantics.
+            try {
+                reporter.accept(report);
+            } catch (RuntimeException failure) {
+                // Report sink failures, but never let diagnostics change lock semantics.
+                System.getLogger(DeadlockDetector.class.getName()).log(
+                        System.Logger.Level.WARNING,
+                        "Deadlock report callback failed; lock operation will continue.",
+                        failure);
             }
         }
     }
@@ -191,7 +197,9 @@ public final class DeadlockDetector {
 
         public boolean tryLock(long timeout, TimeUnit unit) throws InterruptedException {
             attempts.incrementAndGet();
-            detector.beforeAcquire(this);
+            // ReentrantLock treats nonpositive timeouts as an immediate probe.
+            // Such calls must not create a wait-for edge or trigger cycle reports.
+            if (timeout > 0L) detector.beforeAcquire(this);
             boolean acquired = false;
             try { acquired = delegate.tryLock(timeout, unit); return acquired; }
             finally {
