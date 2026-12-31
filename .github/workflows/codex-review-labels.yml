@@ -432,7 +432,7 @@ jobs:
 
             await github.rest.issues.createComment({
               owner, repo, issue_number: pullNumber,
-              body: `@codex review\\n\\n${marker}`
+              body: `@codex review\\n${marker}`
             });
 
             // GITHUB_TOKEN-created comments do not trigger another workflow
