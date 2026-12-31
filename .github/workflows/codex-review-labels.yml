@@ -288,6 +288,7 @@ jobs:
                   label = 'codex-approved';
                   reason = 'All reported Codex reviews completed without unresolved findings.';
                 } else {
+                  label = 'codex-waiting';
                   reason = 'Codex review is running or its final findings state is not known yet.';
                 }
               } else if (latest.hasFindingsMarker) {
@@ -297,6 +298,7 @@ jobs:
                 label = 'codex-approved';
                 reason = 'Codex reported no major issues for the current commit.';
               } else {
+                label = 'codex-waiting';
                 reason = 'Codex receipt found, but it does not contain a conclusive result.';
               }
             }
