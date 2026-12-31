@@ -71,7 +71,9 @@ This log records the repository-wide review work and every change prepared in th
 - Feature checklist: 95 stable IDs, no duplicates before edits. Newly added criteria remain unchecked.
 - publishing/project.json parsed before edits and after the metadata correction; updated JSON was serialized from a parsed object.
 - Paper API constraints verified against official Paper 26.4.1 Javadocs.
-- First GitHub Actions run (52968514570) compiled Java, processed resources, built the JAR, and compiled tests, then failed at test startup because junit-platform-launcher was missing. Added the runtime dependency; the next CI run must confirm the fix.
+- First GitHub Actions run (52968514570) compiled Java, processed resources, built the JAR, and compiled tests, then failed at test startup because junit-platform-launcher was missing.
+- Added junit-platform-launcher to testRuntimeOnly.
+- Follow-up GitHub Actions run (52968798763) on commit 63abca367cccb911e7e48f792b94f356a5b38ff0 completed successfully: Gradle clean check build passed, including the descriptor test.
 - Shell setup, PowerShell setup, and Git hooks were not executed on their target operating systems.
 - Real Paper server/client integration was not run; no integration harness exists.
 - GitHub Actions run must pass on the PR before merge.
