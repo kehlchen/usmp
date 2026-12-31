@@ -25,6 +25,7 @@ This log records the repository-wide review work and every change prepared in th
 | AUD-08 | Medium | goal-system-design contained Minecraft advancement guidance. | Split community Goal and personal Minecraft advancement skills; update CLAUDE instructions and Goal prompts. | File/path consistency reviewed; Claude skill loading not executed. |
 | AUD-09 | Medium | README/setup docs described a workspace ZIP, new repository creation, and initial push although this is already a normal Git repo. | Rewrite instructions around cloning the existing repo, feature branches/PRs, and rerunning setup after installing JDK 25. | Cross-checked against repository tree. |
 | AUD-10 | Medium | No read-only PR build/test workflow existed despite docs requiring a build-and-test check. | Add CI with contents: read, JDK 25, Gradle 9.2.1, and clean check build. | Workflow reviewed; actual run pending. |
+| AUD-17 | Low | The initial CI workflow only built/tested Java and did not statically validate repository scripts or release metadata. | Add Bash syntax checks, Python compilation checks, and JSON parsing of publishing/project.json before Gradle. | Run 52969559843 passed all script/metadata checks and Gradle build/tests. |
 | AUD-11 | Medium | Publishing had a second PUBLISHING_ENABLED environment flag in addition to publication.enabled in project.json. | Remove the environment flag; project.json remains the only publication gate. | JSON parsed before metadata edits; template reviewed. |
 | AUD-12 | Low | .gitignore contained duplicate entries and did not consistently ignore local setup status. | Consolidate ignore rules and ignore docs/reference/SETUP_STATUS.md. | File content reviewed. |
 | AUD-13 | Low | Agent task board lacked focused tasks for datapack replacement and XP crash safety. | Add ADV-T03 and ADV-T04 with scope, dependencies, and acceptance criteria. | References checked against existing ADV IDs. |
@@ -76,9 +77,10 @@ This log records the repository-wide review work and every change prepared in th
 - First GitHub Actions run (52968514570) compiled Java, processed resources, built the JAR, and compiled tests, then failed at test startup because junit-platform-launcher was missing.
 - Added junit-platform-launcher to testRuntimeOnly.
 - Follow-up GitHub Actions run (52968798763) on commit 63abca367cccb911e7e48f792b94f356a5b38ff0 completed successfully: Gradle clean check build passed, including the descriptor test.
+- Final code/setup CI run (52969559843) passed Bash syntax checks, Python compilation, publishing JSON parsing, Gradle clean check build, unit tests, and packaging.
 - Shell setup, PowerShell setup, and Git hooks were not executed on their target operating systems.
 - Real Paper server/client integration was not run; no integration harness exists.
-- Follow-up GitHub Actions run (52968798763) passed on commit 63abca367cccb911e7e48f792b94f356a5b38ff0. The final documentation-only commit triggered another CI run; that run must pass before merge.
+- Follow-up GitHub Actions run (52968798763) passed on commit 63abca367cccb911e7e48f792b94f356a5b38ff0. Final CI run 52969559843 passed on commit dc142d305ec8695a71ffa7ff6a88108fd71477d6.
 
 ## Remaining open risks
 

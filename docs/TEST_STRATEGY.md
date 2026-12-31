@@ -85,7 +85,7 @@ Before adding MockBukkit or another Paper mocking tool, verify its current suppo
 
 ## CI policy
 
-Every PR and push to main must pass the `build-and-test` workflow, which installs JDK 25 and Gradle 9.2.1 and runs `gradle clean check build`. The repository does not commit a Gradle wrapper; local setup generates one. Release jobs must build the JAR and attach test/build outputs. External Paper server integration tests may use a separate job if startup time or licensing constraints require it, but must be run before releases and for changes to high-risk systems.
+Every PR and push to main must pass the `build-and-test` workflow. It validates Bash syntax, compiles the Python hook/MCP server, parses publishing/project.json, then installs JDK 25 and Gradle 9.2.1 and runs `gradle clean check build`. The repository does not commit a Gradle wrapper; local setup generates one. Release jobs must build the JAR and attach test/build outputs. External Paper server integration tests may use a separate job if startup time or licensing constraints require it, but must be run before releases and for changes to high-risk systems.
 
 ## Workspace baseline test
 
