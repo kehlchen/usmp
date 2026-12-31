@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.kehlchen.ultimatesmp.api.event.DefaultEventDispatcher;
 import dev.kehlchen.ultimatesmp.api.event.DomainEvent;
 import dev.kehlchen.ultimatesmp.api.event.EventPublisher;
 import dev.kehlchen.ultimatesmp.api.module.ModuleContext;
