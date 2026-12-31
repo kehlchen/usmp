@@ -1,4 +1,5 @@
 name: Build source commit artifact
+run-name: ${{ github.event.head_commit.message || github.sha }}
 
 on:
   push:
@@ -15,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build, package, and release commit
+    name: ${{ github.event.head_commit.message || github.sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -38,7 +39,9 @@ jobs:
           gradle-version: '9.2.1'
 
       - name: Build and run tests
-        run: gradle --no-daemon clean check build
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: gradle --no-daemon -Pversion="0.1.${GITHUB_RUN_NUMBER}" clean check build
 
       - name: Prepare release JARs
         shell: bash
@@ -62,7 +65,8 @@ jobs:
             SAFE_SUBJECT="commit"
           fi
           SHORT_SHA="${GITHUB_SHA::7}"
-          echo "artifact=USMP-${SAFE_SUBJECT}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "artifact=${SAFE_SUBJECT}" >> "$GITHUB_OUTPUT"
+          echo "version=0.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           echo "tag=build-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
           echo "title=${SUBJECT}" >> "$GITHUB_OUTPUT"
 
@@ -123,7 +127,8 @@ jobs:
           fi
           echo "Resolved Modrinth project '$PROJECT_SLUG' to its project ID."
 
-          GRADLE_PROPERTIES="$(gradle -q properties)"
+          BUILD_VERSION="0.1.${GITHUB_RUN_NUMBER}"
+          GRADLE_PROPERTIES="$(gradle -Pversion="$BUILD_VERSION" -q properties)"
           VERSION="$(printf '%s\n' "$GRADLE_PROPERTIES" | sed -n 's/^version: //p')"
           if [ -z "$VERSION" ] || [[ "$VERSION" == *SNAPSHOT* ]]; then
             echo "Refusing to publish invalid or SNAPSHOT version: $VERSION" >&2
