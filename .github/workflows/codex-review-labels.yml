@@ -185,8 +185,17 @@ jobs:
               ].filter(item => item.body.includes('codex-review-receipt:v1')));
 
               const receipt = receipts.find(item => {
-                const match = item.body.match(/Reviewed commit:\\s*`([0-9a-f]{7,40})`/i);
-                return match && currentHeadSha.startsWith(match[1]);
+                const marker = '**Reviewed commit:** `';
+                const markerIndex = item.body.indexOf(marker);
+                if (markerIndex < 0) return false;
+
+                const commitStart = markerIndex + marker.length;
+                const commitEnd = item.body.indexOf('`', commitStart);
+                if (commitEnd < 0) return false;
+
+                const reviewedCommit = item.body.slice(commitStart, commitEnd);
+                return /^[0-9a-f]{7,40}$/i.test(reviewedCommit) &&
+                  currentHeadSha.startsWith(reviewedCommit);
               });
 
               if (receipt) {
