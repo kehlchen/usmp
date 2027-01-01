@@ -10,12 +10,8 @@ on:
 permissions:
   contents: read
 
-# Never cancel a main-branch run: a newer docs-only push must not
-# cancel an earlier source build before its release job can publish.
-concurrency:
-  group: project-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
-
+# No workflow-level concurrency: GitHub keeps only one pending run per group,
+# which can silently replace a source-changing run with a later docs-only run.
 jobs:
   build-and-test:
     name: Build and test
