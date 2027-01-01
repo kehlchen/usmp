@@ -142,6 +142,16 @@ class HarnessSupportTest {
     }
 
     @Test
+    void errorScanRecognisesPaperSlashDelimitedLevels() {
+        List<String> log = List.of(
+                "[Server thread/INFO]: fine",
+                "[Server thread/INFO]: an earlier ERROR was recovered",
+                "[Server thread/ERROR]: a server error without an exception",
+                "[Server thread/FATAL]: a fatal server error");
+        assertEquals(List.of(log.get(2), log.get(3)), LogInspector.unexpectedErrors(log, config(Map.of())));
+    }
+
+    @Test
     void packagedPluginJarHasADescriptorPointingAtAnExistingClass() throws Exception {
         Path jar = config(Map.of("pluginJar", System.getProperty("paperIt.pluginJar", ""))).pluginJar();
         assertNotNull(jar, "paperIt.pluginJar must be set (Gradle does this)");
