@@ -57,9 +57,11 @@ jobs:
               with urllib.request.urlopen(request, timeout=30) as response:
                   return int(json.load(response)["total_count"])
 
-          commits = int(subprocess.check_output(
-              ["git", "rev-list", "--count", "HEAD"], text=True
-          ).strip())
+          bot_email = "41898282+github-actions[bot]@users.noreply.github.com"
+          commit_authors = subprocess.check_output(
+              ["git", "log", "--format=%ae"], text=True
+          ).splitlines()
+          commits = sum(email.strip().lower() != bot_email for email in commit_authors)
           open_prs = search_count(f"repo:{repository} is:pr is:open")
           open_issues = search_count(f"repo:{repository} is:issue is:open")
 
