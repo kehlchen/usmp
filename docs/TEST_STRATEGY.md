@@ -85,7 +85,7 @@ Before adding MockBukkit or another Paper mocking tool, verify its current suppo
 
 ## CI policy
 
-Every PR and push to main must pass the `Build and test` workflow. Its Linux job validates Bash syntax, compiles the Python hook/MCP server, parses `publishing/project.json`, then installs JDK 25 and Gradle 9.2.1 and runs `gradle clean check build`. Its Windows job parses `setup.ps1` with the Windows PowerShell parser. The repository does not commit a Gradle wrapper; local setup generates one. Release jobs must build the JAR and attach test/build outputs. External Paper server integration tests may use a separate job if startup time or licensing constraints require it, but must be run before releases and for changes to high-risk systems.
+Every PR and push to main must pass the `Build, test, and publish` workflow. Its Linux job validates Bash syntax, compiles the Python hook/MCP server, parses `publishing/project.json`, then installs JDK 25 and Gradle 9.2.1 and runs `gradle clean check build`. Its Windows job parses `setup.ps1` with the Windows PowerShell parser. The source-build release job reuses the same build output and runs only when a push to main changes `src/**`; it does not start a Paper server. CI intentionally runs unit/build checks only and never downloads or starts a Minecraft test server. Paper integration tests must be run in a separately controlled environment when relevant, rather than automatically on every PR or push. The repository does not commit a Gradle wrapper; local setup generates one.
 
 ## Workspace baseline test
 
