@@ -2,13 +2,22 @@
 
 @AGENTS.md
 
+## Workspace context
+
+- Start with `WORKSPACE.md` and `docs/PROJECT_CONTEXT.md` for the repository map and compact architecture/status snapshot.
+- Treat the context snapshot as navigation, not proof. Verify relevant implementation and tests before changing code.
+- Do not perform a full repository audit for every bounded task. Inspect the assigned feature, its direct dependencies, relevant tests, and required documentation only.
+- Expand analysis when a cross-cutting contract is affected, the summary is stale or contradictory, or the user explicitly requests a full audit.
+- Do not reread all architecture documents or launch all specialist agents by default. Load domain documents and skills on demand.
+- After material architectural or implementation changes, update the context snapshot concisely. Keep detailed progress and acceptance evidence in `docs/IMPLEMENTATION_STATUS.md` and `docs/FEATURE_CHECKLIST.md`.
+
 ## Project identity
 
 Ultimate SMP is a modular Paper plugin focused on long-lived survival worlds. The main progression is community-wide and follows four chapters: Overworld, Nether, End, and Quality of Life. The plugin also contains optional independent modules.
 
 ## Non-negotiable rules
 
-1. Read `AGENTS.md`, the relevant `docs/` pages, and the relevant skill before implementing.
+1. Read the relevant docs and skill before implementing; do not indiscriminately read every document.
 2. Do not implement multiple unrelated modules in one task.
 3. Do not invent Paper API classes, methods, event names, or signatures. Verify them in local Paper Javadocs / Paper Docs MCP or official Paper documentation.
 4. Prefer public Paper API. Avoid NMS, CraftBukkit internals, reflection, and version-specific hacks unless the task explicitly approves them and documents why.
