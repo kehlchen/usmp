@@ -68,7 +68,11 @@
     }
   }
   function renderContributors(items){
-    const root=$("contributors-list");root.replaceChildren();const visible=[...items].sort((a,b)=>(b.contributions||0)-(a.contributions||0));
+    const root=$("contributors-list");root.replaceChildren();const visible=items.filter(person=>
+      person.login?.toLowerCase()!=="github-actions[bot]" &&
+      person.name?.toLowerCase()!=="github-actions[bot]" &&
+      person.email?.toLowerCase()!=="41898282+github-actions[bot]@users.noreply.github.com"
+    ).sort((a,b)=>(b.contributions||0)-(a.contributions||0));
     if(!visible.length){root.textContent="No public contributor data is available yet.";return;}
     for(const person of visible){
       const card=document.createElement(person.login?"a":"div");card.className="contributor-card";if(person.login){card.href=person.html_url;card.target="_blank";card.rel="noreferrer";}
