@@ -68,13 +68,13 @@
     }
   }
   function renderContributors(items){
-    const root=$("contributors-list");root.replaceChildren();const visible=items.filter(item=>item.login).sort((a,b)=>(b.contributions||0)-(a.contributions||0));
+    const root=$("contributors-list");root.replaceChildren();const visible=[...items].sort((a,b)=>(b.contributions||0)-(a.contributions||0));
     if(!visible.length){root.textContent="No public contributor data is available yet.";return;}
     for(const person of visible){
-      const card=document.createElement("a");card.className="contributor-card";card.href=person.html_url;card.target="_blank";card.rel="noreferrer";
-      const avatar=document.createElement("img");avatar.src=person.avatar_url;avatar.alt="";avatar.loading="lazy";avatar.width=44;avatar.height=44;
-      const info=document.createElement("span");info.className="contributor-info";const name=document.createElement("strong");name.textContent=person.login;const count=document.createElement("small");count.textContent=`${number(person.contributions)} attributed commits`;info.append(name,count);
-      const arrow=document.createElement("span");arrow.className="contributor-arrow";arrow.textContent="↗";card.append(avatar,info,arrow);root.append(card);
+      const card=document.createElement(person.login?"a":"div");card.className="contributor-card";if(person.login){card.href=person.html_url;card.target="_blank";card.rel="noreferrer";}
+      if(person.avatar_url){const avatar=document.createElement("img");avatar.src=person.avatar_url;avatar.alt="";avatar.loading="lazy";avatar.width=44;avatar.height=44;card.append(avatar);}else{const avatar=document.createElement("span");avatar.className="contributor-placeholder";avatar.textContent=(person.name||"A").slice(0,1).toUpperCase();card.append(avatar);}
+      const info=document.createElement("span");info.className="contributor-info";const name=document.createElement("strong");name.textContent=person.login||person.name||"Anonymous contributor";const count=document.createElement("small");count.textContent=`${number(person.contributions)} attributed commits`;info.append(name,count);card.append(info);
+      if(person.login){const arrow=document.createElement("span");arrow.className="contributor-arrow";arrow.textContent="↗";card.append(arrow);}root.append(card);
     }
     text("contributors",number(visible.length));
   }
@@ -84,7 +84,7 @@
     try{
       const repo=await get(API),branch=repo.default_branch||"main";text("default-branch",branch);text("branch-name",branch);text("language",repo.language||"—");text("license",repo.license?.spdx_id||"Not specified");
       const [commits,prs,issues,branches,contributors,releases,runs,checklist,buildStats]=await Promise.all([
-        get(`${API}/commits?sha=${encodeURIComponent(branch)}&per_page=100`),getAll(`${API}/pulls?state=open`),getAll(`${API}/issues?state=open`),getAll(`${API}/branches`),getAll(`${API}/contributors`),optional(`${API}/releases?per_page=1`,[]),optional(`${API}/actions/workflows/ci.yml/runs?per_page=1`,{workflow_runs:[]}),getText(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${branch}/docs/FEATURE_CHECKLIST.md`),optional("./build-stats.json",{})
+        get(`${API}/commits?sha=${encodeURIComponent(branch)}&per_page=100`),getAll(`${API}/pulls?state=open`),getAll(`${API}/issues?state=open`),getAll(`${API}/branches`),getAll(`${API}/contributors?anon=1`),optional(`${API}/releases?per_page=1`,[]),optional(`${API}/actions/workflows/ci.yml/runs?per_page=1`,{workflow_runs:[]}),getText(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${branch}/docs/FEATURE_CHECKLIST.md`),optional("./build-stats.json",{})
       ]);
       text("version",buildStats.version||"Development");text("commits",buildStats.commitCount==null?"—":number(buildStats.commitCount));text("prs",number(prs.length));text("issues",number(issues.filter(issue=>!issue.pull_request).length));text("branch-count",number(branches.length));text("release-name",releases[0]?.name||releases[0]?.tag_name||"No release yet");
       renderCommits(commits);renderList("prs-list",prs,"No open pull requests.");renderList("issues-list",issues.filter(issue=>!issue.pull_request).slice(0,5),"No open issues.");renderChecklist(checklist);renderContributors(contributors);renderRun(runs.workflow_runs?.[0]);
