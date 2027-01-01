@@ -80,7 +80,7 @@ public record HarnessConfig(
                 seconds(get.apply("downloadTimeoutSeconds"), 300),
                 Pattern.compile(or(get.apply("readyPattern"), "Done \\([^)]*\\)! For help")),
                 Pattern.compile(or(get.apply("errorPattern"),
-                        "\\b(ERROR|FATAL)\\b|Exception\\b|Caused by:")),
+                        "[\\s/](ERROR|FATAL)\\]|Exception\\b|Caused by:")),
                 ignore == null ? null : Pattern.compile(ignore));
     }
 
