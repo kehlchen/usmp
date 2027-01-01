@@ -158,8 +158,7 @@ jobs:
           MODRINTH_PROJECT_ID="$(printf '%s' "$PROJECT_RESPONSE" | jq -r '.id // empty')"
           [[ -n "$MODRINTH_PROJECT_ID" ]] || { echo "Could not resolve Modrinth project ID." >&2; exit 1; }
 
-          GRADLE_PROPERTIES="$(gradle -Pversion="$BUILD_VERSION" -q properties)"
-          VERSION="$(printf '%s\n' "$GRADLE_PROPERTIES" | sed -n 's/^version: //p')"
+          VERSION="$BUILD_VERSION"
           [[ -n "$VERSION" && "$VERSION" != *SNAPSHOT* ]] || { echo "Refusing invalid or SNAPSHOT version: $VERSION" >&2; exit 1; }
 
           GAME_VERSIONS="$(jq -c '.modrinth.game_versions' publishing/project.json)"
