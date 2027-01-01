@@ -90,3 +90,80 @@ Every PR and push to main must pass the `Build and test` workflow. Its Linux job
 ## Workspace baseline test
 
 `PluginDescriptorTest` is only a packaging/scaffold smoke test. It verifies that `plugin.yml` is packaged and contains the expected plugin name, bootstrap main class, Gradle-generated project version, and configured Minecraft API version. It is not evidence that any Ultimate SMP gameplay feature has been implemented. Replace/extend it with real behavior tests as modules are developed.
+
+## Paper integration harness
+
+### Test layers
+
+| Task | What runs | Needs | Part of `check` |
+|---|---|---|---|
+| `test` | Unit tests | nothing extra | yes |
+| `harnessTest` | The harness itself against a fake process and a local stub API, plus a check of the packaged JAR | nothing extra | yes |
+| `paperIntegrationTest` | The packaged JAR on a real Paper server | EULA opt-in, network, JDK 25 | no |
+
+`harnessTest` does **not** say anything about Paper behaviour.
+
+### Prerequisites and commands
+
+JDK 25 and Gradle 9.2.1. The first real run also needs HTTPS access to `fill.papermc.io`, `fill-data.papermc.io` and the hosts Paperclip uses for the Mojang JAR and libraries.
+
+```bash
+gradle test                 # unit tests
+gradle harnessTest          # harness self-tests
+gradle paperIntegrationTest -PpaperIt.acceptEula=true   # real server
+```
+
+### EULA opt-in
+
+Read the [Minecraft EULA](https://aka.ms/MinecraftEULA), then pass `-PpaperIt.acceptEula=true` or set `USMP_ACCEPT_MINECRAFT_EULA=true`. Only the exact value `true` counts. Without it the task fails; no server directory is created. Do not commit the property to `gradle.properties`.
+
+### How the Paper version is resolved
+
+`minecraftVersion` selects the project in the Fill v3 API. `paperIt.paperBuild` (pinned in `gradle.properties`) selects the build; `0` takes the newest build in `paperIt.channels` (default `RECOMMENDED,STABLE,BETA`; ALPHA is excluded). The download is verified against the SHA-256 the API publishes, and build, hash and URL are written to `build/paper-it/diagnostics/resolved-paper.properties`. Set `paperIt.paperSha256` to pin the exact bytes as well.
+
+The server build is pinned; the compile dependency `paperApiVersion=26.4.1.build.+` still floats.
+
+The harness itself downloads only the official Paper JAR. Paper's own launcher (Paperclip) then fetches the Mojang server JAR and libraries on first start. No third-party plugins are installed.
+
+### Temporary server instances
+
+Each test gets a new directory below `build/paper-it/work` with one plugin, bound to `127.0.0.1`, offline mode, a free port, a flat world and bStats disabled. The directory is deleted afterwards, also on failure (`paperIt.keepServerDir=true` keeps it). Logs stay in `build/paper-it/diagnostics`. Downloads are cached in `.gradle/paper-it-cache`.
+
+Readiness is the `Done (…)! For help` line (`paperIt.readyPattern`) followed by a console round trip. Shutdown sends `stop`, waits `shutdownTimeoutSeconds`, then terminates and finally kills the process. A hard kill of the Gradle worker (`SIGKILL`) cannot run cleanup hooks.
+
+### Configuration (`-PpaperIt.<name>=<value>`)
+
+| Name | Default |
+|---|---|
+| `paperBuild` / `channels` / `paperSha256` | pinned / `RECOMMENDED,STABLE,BETA` / none |
+| `paperJar`, `pluginJar` | download / Gradle `jar` output |
+| `apiBaseUrl`, `userAgent` | PaperMC Fill / harness identifier with repository URL |
+| `heap`, `jvmArgs`, `javaExecutable`, `port` | `1G`, none, test JVM, `0` (free port) |
+| `startupTimeoutSeconds`, `shutdownTimeoutSeconds`, `killGraceSeconds` | `300`, `60`, `10` |
+| `commandTimeoutSeconds`, `downloadTimeoutSeconds` | `30`, `300` |
+| `readyPattern`, `errorPattern`, `ignoreErrorPattern` | see `HarnessConfig` |
+| `cacheDir`, `workDir`, `diagnosticsDir`, `keepServerDir` | see above, `false` |
+
+### What the real server tests verify
+
+- Paper loads the packaged JAR; the core module loads and enables exactly once.
+- `stop` disables and unloads the module cleanly with exit code 0 and no forced kill.
+- A second start in the same directory behaves the same.
+- A JAR with a missing main class does not enable and shows up in the error scan.
+- No line matches `errorPattern` during normal runs.
+
+Not verified: player or client behaviour, gameplay, persistence, `/reload`, plugin hot reload.
+
+### CI and release gate
+
+The `paper-integration` job runs on manual dispatch with the EULA checkbox, or on every run once the repository variable `USMP_ACCEPT_MINECRAFT_EULA` is `true`. Otherwise it is **skipped, which is not a pass**. Before a release, this job must have succeeded on the release commit. The automatic pre-releases of `source-build.yml` are not gated by it.
+
+### Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Task fails mentioning the EULA | Opt in as described above |
+| `Request to … failed` or HTTP 403 | Network access; Fill rejects generic User-Agents |
+| `No Paper … build matches` | Build number or `channels` |
+| Readiness timeout | `diagnostics/<run>.log`; raise `startupTimeoutSeconds` |
+| Unexpected errors | Read the run log; use `ignoreErrorPattern` only for understood, unrelated noise |

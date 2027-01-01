@@ -70,6 +70,16 @@ Danach:
 
 Wenn lokal kein Gradle Wrapper erzeugt werden konnte, installiere JDK 25 und führe das Setup erneut aus. GitHub Actions verwendet Gradle 9.2.1 direkt.
 
+## Tests
+
+```bash
+gradle test                  # Unit-Tests
+gradle harnessTest           # Selbsttests der Test-Infrastruktur (ohne Paper)
+gradle paperIntegrationTest -PpaperIt.acceptEula=true   # echter Paper-Server
+```
+
+Der letzte Befehl akzeptiert die [Minecraft EULA](https://aka.ms/MinecraftEULA) für den temporären Testserver. Alle Optionen und die Fehlersuche stehen in der [Test-Strategie](docs/TEST_STRATEGY.md#paper-integration-harness).
+
 ## Entwicklungsworkflow
 
 1. Lies `AGENTS.md` und `CLAUDE.md`.
