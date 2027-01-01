@@ -6,6 +6,8 @@
 
 Dieses Repository enthält den Entwicklungs-Workspace für **Ultimate SMP**. Es ist ein Projektstartpunkt mit Spezifikationen, Entwicklungswerkzeugen und einem minimalen Paper-Plugin-Grundgerüst – noch kein fertiges SMP-Plugin.
 
+**Für Coding-Agenten:** Beginne mit [WORKSPACE.md](WORKSPACE.md) und [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md). Diese Dateien liefern eine kompakte Projektübersicht und verhindern unnötige vollständige Repository-Analysen. Verbindliche Regeln stehen weiterhin in [CLAUDE.md](CLAUDE.md) und [AGENTS.md](AGENTS.md).
+
 Die Dateien liegen direkt im Git-Repository. Es gibt keinen Workspace-Import und kein ZIP-Bootstrap-Verfahren.
 
 ## Inhalt
@@ -55,8 +57,8 @@ Unter Windows PowerShell:
 
 ```powershell
 git clone https://github.com/kehlchen/usmp.git
-Set-Location .\usmp
-.\setup.ps1
+Set-Location .\\usmp
+.\\setup.ps1
 Copy-Item .mcp.windows.json .mcp.json -Force
 ```
 
@@ -82,7 +84,7 @@ Der letzte Befehl akzeptiert die [Minecraft EULA](https://aka.ms/MinecraftEULA) 
 
 ## Entwicklungsworkflow
 
-1. Lies `AGENTS.md` und `CLAUDE.md`.
+1. Lies [WORKSPACE.md](WORKSPACE.md), [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md), `AGENTS.md` und `CLAUDE.md`.
 2. Prüfe `docs/IMPLEMENTATION_STATUS.md` und die passenden IDs in `docs/FEATURE_CHECKLIST.md`.
 3. Wähle genau eine begrenzte Aufgabe aus `docs/AGENT_TASKS.md` oder einen einzelnen Prompt aus `prompts/`.
 4. Prüfe Abhängigkeiten, bestehenden Code und Paper-API-Verhalten, bevor du implementierst.
