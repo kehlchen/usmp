@@ -58,6 +58,77 @@ tasks.test {
     }
 }
 
+// Paper integration harness: its own source set, so unit tests stay fast and independent.
+val integrationTest: SourceSet by sourceSets.creating
+
+dependencies {
+    "integrationTestImplementation"(platform("org.junit:junit-bom:${providers.gradleProperty("junitVersion").get()}"))
+    "integrationTestImplementation"("org.junit.jupiter:junit-jupiter")
+    "integrationTestRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+}
+
+fun Test.useHarness(tag: String) {
+    group = "verification"
+    testClassesDirs = integrationTest.output.classesDirs
+    classpath = integrationTest.runtimeClasspath
+    useJUnitPlatform { includeTags(tag) }
+    testLogging {
+        events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+
+    // Every -PpaperIt.<name> (or gradle.properties entry) becomes a system property.
+    providers.gradlePropertiesPrefixedBy("paperIt.").get().forEach { (name, value) -> systemProperty(name, value) }
+    systemProperty("paperIt.minecraftVersion", minecraftVersion)
+
+    // Always test the packaged JAR, exactly as it would be installed.
+    val pluginJar = tasks.jar.flatMap { it.archiveFile }
+    dependsOn(tasks.jar)
+    inputs.file(pluginJar)
+    val cacheDir = layout.projectDirectory.dir(".gradle/paper-it-cache").asFile.absolutePath
+    val outputDir = layout.buildDirectory.dir("paper-it")
+    doFirst {
+        fun default(name: String, value: String) {
+            if (name !in systemProperties) systemProperty(name, value)
+        }
+        default("paperIt.pluginJar", pluginJar.get().asFile.absolutePath)
+        default("paperIt.cacheDir", cacheDir)
+        default("paperIt.workDir", outputDir.get().dir("work").asFile.absolutePath)
+        default("paperIt.diagnosticsDir", outputDir.get().dir("diagnostics").asFile.absolutePath)
+    }
+}
+
+val harnessTest = tasks.register<Test>("harnessTest") {
+    description = "Tests the integration harness itself (no Paper server, no network, no EULA)."
+    useHarness("harness")
+}
+
+tasks.register<Test>("paperIntegrationTest") {
+    description = "Starts a real Paper server with the packaged plugin. Needs -PpaperIt.acceptEula=true."
+    useHarness("paper")
+    shouldRunAfter(harnessTest)
+    // A real server run must never be reported from a previous result.
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+
+    val eula = providers.gradleProperty("paperIt.acceptEula")
+        .orElse(providers.environmentVariable("USMP_ACCEPT_MINECRAFT_EULA"))
+        .orElse("false")
+    doFirst {
+        // Fail instead of skipping: a run that tested nothing must not look successful.
+        if (eula.get() != "true") {
+            throw GradleException(
+                "Paper integration tests require accepting the Minecraft EULA (https://aka.ms/MinecraftEULA). " +
+                    "Read it, then pass -PpaperIt.acceptEula=true or set USMP_ACCEPT_MINECRAFT_EULA=true.")
+        }
+        systemProperty("paperIt.acceptEula", "true")
+    }
+}
+
+tasks.check {
+    dependsOn(harnessTest)
+}
+
 idea {
     module {
         isDownloadJavadoc = true

@@ -10,7 +10,7 @@ Update this file after every completed Claude Code implementation task. Use [FEA
 - Persistence, commands, GUIs, configuration loader, progression, and gameplay modules: not implemented yet.
 - Paper Docs MCP: scaffolded; run `./setup.sh` or `setup.ps1` to download docs and install dependencies.
 - Build/test CI: configured in `.github/workflows/ci.yml`; verifies compilation, unit tests, and packaging only.
-- Real Paper integration harness: not implemented; CI does not verify live server/client behavior.
+- Real Paper integration harness: implemented (`src/integrationTest`, see TEST_STRATEGY.md); its self-tests pass, but **no run against a real Paper server has happened yet**. Client behaviour is not covered.
 - Build target: configured in `gradle.properties`.
 
 ## Completed
@@ -56,6 +56,7 @@ Still open for full CORE-03 completion:
 
 ## Latest verification
 
+- 2027-01-01 (`feature/paper-integration-harness`): Gradle 9.2.1 / JDK 25.0.5.1, offline copy of the build (JUnit 5.10.3 instead of 5.11.4, Paper API dependency removed, `UltimateSMPPlugin.java` excluded): `clean check build` passed with 86 unit tests and 11 harness tests, 0 failed, 0 skipped. The three lifecycle tests passed against a throwaway fake server running the real `CoreBootstrap` from release `build-e01679c`; this is a rehearsal, **not** a Paper test. `paperIntegrationTest` against real Paper was not run (PaperMC hosts unreachable). The unmodified build has not been run.
 - 2026-12-31 (CORE-03 lock-ownership follow-up): fixed `context.publish` holding the context monitor during dispatch, resource cleanup running under the manager state lock, registrations outliving their module's closing resources, and context service registration bypassing re-entrancy rejection with separate guards. New: `ModuleConcurrencyHardeningTest` (8 tests) and `DefaultEventDispatcherConcurrencyTest` (6 tests). Gradle 9.2.1 / JDK 25.0.5.1 ran 81 tests (0 failed, 0 skipped) in an offline harness: JUnit 5.10.1 instead of 5.11.4, and `UltimateSMPPlugin.java` excluded because Paper API could not be resolved. `gradle clean check build` for the real project is **not yet verified**; no Paper server test was performed.
 - 2026-12-31 (PR #7 concurrency follow-up, commit `7a36b660a58918ba56f7a2b7c258531cd925cfc6`): GitHub Actions `Build and test` run #54 passed `gradle --no-daemon clean check build` on JDK 25 / Gradle 9.2.1. This includes the lifecycle-publish deadlock regression, retained-context cross-thread deactivation regression, and existing lifecycle-cleanup re-entrancy tests.
 - 2026-12-31 (`feature/core-03-service-registry-events`): `gradle --no-daemon test --console=plain` on JDK 25.0.5.1 / Gradle 9.9.4 passed all 64 tests, including lifecycle-transition rejection during event dispatch and concurrent dispatch/lifecycle-cleanup deadlock regression coverage. `docs/IMPLEMENTATION_STATUS.md` updated. No Paper server integration test was performed because no compatible Paper server runtime is configured in this environment.
