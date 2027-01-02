@@ -25,6 +25,16 @@ dependencies {
     compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
     add(paperJavadocs.name, "io.papermc.paper:paper-api:$paperApiVersion:javadoc")
 
+    // JDBC drivers, copied into the plugin JAR by tasks.jar. Optional extras (logging, JNA) are
+    // not needed. Paper ships its own sqlite-jdbc, which takes precedence on a server, so keep
+    // sqliteJdbcVersion equal to Paper's.
+    implementation("org.xerial:sqlite-jdbc:${providers.gradleProperty("sqliteJdbcVersion").get()}") {
+        isTransitive = false
+    }
+    implementation("org.mariadb.jdbc:mariadb-java-client:${providers.gradleProperty("mariadbJdbcVersion").get()}") {
+        isTransitive = false
+    }
+
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junitVersion").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -44,6 +54,17 @@ tasks.processResources {
     }
 }
 
+// Self-contained plugin JAR. The drivers must not be relocated: SQLite's native code is bound to
+// its package names.
+tasks.jar {
+    val runtimeLibraries = configurations.runtimeClasspath
+    dependsOn(runtimeLibraries)
+    from({ runtimeLibraries.get().map { zipTree(it) } })
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA",
+        "module-info.class", "META-INF/versions/*/module-info.class")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(javaVersion)
@@ -52,9 +73,31 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.test {
     systemProperty("projectVersion", project.version.toString())
     systemProperty("minecraftVersion", minecraftVersion)
-    useJUnitPlatform()
+    // MySQL tests need a server: see the mysqlTest task.
+    useJUnitPlatform { excludeTags("mysql") }
     testLogging {
         events("passed", "skipped", "failed")
+    }
+}
+
+// Opt-in tests against a real MySQL or MariaDB server. Never part of `check`.
+tasks.register<Test>("mysqlTest") {
+    group = "verification"
+    description = "Tests the MySQL/MariaDB backend. Needs USMP_TEST_MYSQL_* variables (docs/PERSISTENCE.md)."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("mysql") }
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    testLogging {
+        events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+    // Fail instead of skipping: a run that tested nothing must not look successful.
+    doFirst {
+        if (System.getenv("USMP_TEST_MYSQL_HOST").isNullOrBlank()) {
+            throw GradleException("Set USMP_TEST_MYSQL_HOST to run the MySQL/MariaDB tests.")
+        }
     }
 }
 
