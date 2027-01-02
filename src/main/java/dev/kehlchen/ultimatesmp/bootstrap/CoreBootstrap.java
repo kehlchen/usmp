@@ -9,6 +9,7 @@ import dev.kehlchen.ultimatesmp.core.module.ModuleStartupResult;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -23,7 +24,10 @@ public final class CoreBootstrap {
     private final ModuleManager moduleManager;
     private final Runnable disablePluginAction;
     private final List<PluginModule> initialModules;
+    private final PersistenceStartup persistence;
     private boolean started;
+    /** Read by the database thread, written on the server thread. */
+    private volatile boolean stopped;
 
     public CoreBootstrap(
             Logger logger,
@@ -38,12 +42,39 @@ public final class CoreBootstrap {
                 List.of(new CoreModule(validateVersion(pluginVersion))));
     }
 
+    /** Like the four-argument constructor, then starts persistence asynchronously. */
+    public CoreBootstrap(
+            Logger logger,
+            String pluginVersion,
+            Runnable disablePluginAction,
+            Clock clock,
+            PersistenceStartup persistence
+    ) {
+        this(
+                logger,
+                new ModuleManager(logger, Objects.requireNonNull(clock, "clock must not be null")),
+                disablePluginAction,
+                List.of(new CoreModule(validateVersion(pluginVersion))),
+                Objects.requireNonNull(persistence, "persistence must not be null"));
+    }
+
     CoreBootstrap(
             Logger logger,
             ModuleManager moduleManager,
             Runnable disablePluginAction,
             List<PluginModule> initialModules
     ) {
+        this(logger, moduleManager, disablePluginAction, initialModules, null);
+    }
+
+    CoreBootstrap(
+            Logger logger,
+            ModuleManager moduleManager,
+            Runnable disablePluginAction,
+            List<PluginModule> initialModules,
+            PersistenceStartup persistence
+    ) {
+        this.persistence = persistence;
         this.logger = Objects.requireNonNull(logger, "logger must not be null");
         this.moduleManager = Objects.requireNonNull(moduleManager, "moduleManager must not be null");
         this.disablePluginAction = Objects.requireNonNull(disablePluginAction, "disablePluginAction must not be null");
@@ -78,6 +109,9 @@ public final class CoreBootstrap {
             }
             logger.info("UltimateSMP core foundation enabled (" + result.enabledModules().size()
                     + " module(s): " + result.enabledModules() + ").");
+            if (persistence != null) {
+                beginPersistenceStartup();
+            }
             return true;
         } catch (RuntimeException ex) {
             logger.log(Level.SEVERE, "UltimateSMP core startup aborted due to lifecycle/dependency error", ex);
@@ -91,9 +125,10 @@ public final class CoreBootstrap {
      * Idempotently shuts down all managed modules in reverse dependency order.
      */
     public void stop() {
-        if (!started) {
+        if (!started || stopped) {
             return;
         }
+        stopped = true;
         ModuleShutdownResult result = moduleManager.shutdownAll();
         if (!result.isClean()) {
             logger.severe("UltimateSMP core shutdown encountered errors: " + result.failedModules());
@@ -102,6 +137,10 @@ public final class CoreBootstrap {
                     + result.disabledModules().size() + " disabled, "
                     + result.unloadedModules().size() + " unloaded).");
         }
+        if (persistence != null) {
+            // Covers a database that is still starting and whose module is not registered yet.
+            persistence.module().release();
+        }
     }
 
     /**
@@ -109,6 +148,56 @@ public final class CoreBootstrap {
      */
     public List<ModuleDiagnostic> diagnostics() {
         return moduleManager.diagnostics();
+    }
+
+    private void beginPersistenceStartup() {
+        logger.info("UltimateSMP is preparing persistence in the background.");
+        persistence.module().prepare().whenComplete((ignored, failure) -> {
+            try {
+                persistence.serverThread().execute(() -> completePersistenceStartup(failure));
+            } catch (RuntimeException ex) {
+                // Paper refuses new tasks while a plugin is being disabled.
+                if (!stopped) {
+                    logger.log(Level.SEVERE, "Could not return to the server thread after database startup", ex);
+                }
+            }
+        });
+    }
+
+    /** Runs on the server thread once the database is ready or has failed. */
+    private void completePersistenceStartup(Throwable failure) {
+        if (stopped) {
+            return;
+        }
+        if (failure != null) {
+            Throwable cause = failure instanceof CompletionException && failure.getCause() != null
+                    ? failure.getCause()
+                    : failure;
+            logger.log(Level.SEVERE, "UltimateSMP could not start persistence: " + cause.getMessage(), cause);
+            abortStartup();
+            return;
+        }
+        try {
+            moduleManager.register(persistence.module());
+            for (PluginModule module : persistence.dependentModules()) {
+                moduleManager.register(module);
+            }
+            ModuleStartupResult result = moduleManager.startAll();
+            if (!result.isSuccess()) {
+                logger.severe("UltimateSMP startup failed for module(s): " + result.failedModules());
+                abortStartup();
+                return;
+            }
+            logger.info("UltimateSMP persistence ready; enabled modules: " + result.enabledModules() + ".");
+        } catch (RuntimeException ex) {
+            logger.log(Level.SEVERE, "UltimateSMP startup aborted after database startup", ex);
+            abortStartup();
+        }
+    }
+
+    private void abortStartup() {
+        stop();
+        disablePluginAction.run();
     }
 
     private void safelyRollback() {

@@ -3,6 +3,7 @@ package dev.kehlchen.ultimatesmp.it;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.kehlchen.ultimatesmp.it.harness.HarnessConfig;
 import dev.kehlchen.ultimatesmp.it.harness.LogInspector;
@@ -16,10 +17,12 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -35,7 +38,9 @@ class PaperPluginLifecycleTest {
     private static final String ENABLED = "UltimateSMP core foundation enabled (1 module(s): [core])";
     private static final String CORE_ACTIVE = "Core Foundation module active";
     private static final String CORE_DISABLED = "Core Foundation module disabled.";
-    private static final String DISABLED = "UltimateSMP core foundation disabled cleanly (1 disabled, 1 unloaded)";
+    private static final String DISABLED = "UltimateSMP core foundation disabled cleanly (2 disabled, 2 unloaded)";
+    private static final String PERSISTENCE_READY =
+            "UltimateSMP persistence ready; enabled modules: [core, persistence]";
 
     private static HarnessConfig config;
     private static PaperLauncher launcher;
@@ -81,10 +86,40 @@ class PaperPluginLifecycleTest {
         }
     }
 
+    @Test
+    void disablesItselfWhenTheConfigurationIsInvalid() throws Exception {
+        expectStartupFailure("storage:\n  type: postgres\n",
+                "UltimateSMP configuration error: storage.type", "invalid-config");
+    }
+
+    @Test
+    void disablesItselfWithoutFallbackWhenMysqlIsUnreachable() throws Exception {
+        expectStartupFailure("storage:\n  type: mysql\n  mysql:\n    port: 1\n",
+                "UltimateSMP could not start persistence", "mysql-unreachable");
+    }
+
+    private void expectStartupFailure(String configYml, String message, String runName) throws Exception {
+        try (ServerDirectory directory = ServerDirectory.create(config, config.pluginJar())) {
+            Path data = Files.createDirectories(directory.path().resolve("plugins/UltimateSMP"));
+            Files.writeString(data.resolve("config.yml"), configYml);
+            try (ServerProcess server = launcher.boot(directory, runName)) {
+                server.awaitLine(Pattern.compile(Pattern.quote(message)), 0, Duration.ofSeconds(60), message);
+                server.roundTrip(Duration.ofSeconds(30));
+                server.stop();
+                assertEquals(0, LogInspector.count(server.lines(), PERSISTENCE_READY));
+                assertFalse(Files.exists(data.resolve("data/ultimatesmp.db")), "no SQLite fallback");
+            }
+        }
+    }
+
     private void runOnce(ServerDirectory directory, String runName) throws Exception {
         try (ServerProcess server = launcher.boot(directory, runName)) {
             assertOnce(server.lines(), ENABLED);
             assertOnce(server.lines(), CORE_ACTIVE);
+            // Persistence starts in the background, possibly after the server reports "Done".
+            server.awaitLine(Pattern.compile(Pattern.quote(PERSISTENCE_READY)), 0, Duration.ofSeconds(60),
+                    "the database becoming ready");
+            assertTrue(Files.isRegularFile(directory.path().resolve("plugins/UltimateSMP/data/ultimatesmp.db")));
             assertEquals(0, LogInspector.count(server.lines(), CORE_DISABLED), "disabled too early");
 
             ServerProcess.Exit exit = server.stop();

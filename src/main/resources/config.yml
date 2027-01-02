@@ -1,0 +1,47 @@
+# UltimateSMP configuration. Restart the server after changing it.
+# A wrong value or a misspelled key stops the plugin with a message naming the key.
+storage:
+  # sqlite (default) or mysql (also for MariaDB). There is no fallback if MySQL is unreachable.
+  type: sqlite
+
+  sqlite:
+    # Relative to plugins/UltimateSMP/; may not leave that folder.
+    file: data/ultimatesmp.db
+    # How long a writer waits for another writer, in milliseconds.
+    busy-timeout-ms: 5000
+    # wal, delete, truncate or persist. WAL needs a local disk (not a network share).
+    journal-mode: wal
+    # full (safest), normal or extra.
+    synchronous: full
+
+  mysql:
+    host: localhost
+    port: 3306
+    database: ultimatesmp
+    username: ultimatesmp
+    password: ""
+    # If set, the password is read from this environment variable instead.
+    password-env: ""
+    # disable, trust, verify-ca or verify-full. Use verify-full if the database is on another host.
+    ssl-mode: disable
+    # MySQL 8 without TLS may need this; it allows fetching the server's RSA key.
+    allow-public-key-retrieval: false
+    connect-timeout-ms: 10000
+    # Longest wait for a reply; 0 means no limit. Also applies to migration statements.
+    socket-timeout-ms: 30000
+    # read-committed, repeatable-read or serializable.
+    transaction-isolation: repeatable-read
+    max-connection-lifetime-seconds: 1800
+    # How long to wait while another server migrates the same database.
+    migration-lock-timeout-seconds: 30
+
+  executor:
+    # Database threads, and therefore the maximum number of connections.
+    worker-threads: 4
+    # Waiting operations; when full, new ones fail instead of piling up.
+    queue-capacity: 256
+
+  shutdown:
+    # When stopping, the server waits at most this long for unfinished writes. 0 does not wait
+    # and can lose them.
+    drain-timeout-seconds: 10
