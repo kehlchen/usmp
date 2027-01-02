@@ -42,6 +42,6 @@ storage:
     queue-capacity: 256
 
   shutdown:
-    # When stopping, the server waits at most this long for unfinished writes. 0 does not wait
-    # and can lose them.
+    # Background drain deadline before queued work is rejected and active work is interrupted.
+    # Plugin disable never waits; JDBC calls that ignore interruption finish before connections close.
     drain-timeout-seconds: 10
