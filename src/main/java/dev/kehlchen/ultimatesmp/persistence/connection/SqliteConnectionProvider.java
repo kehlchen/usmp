@@ -11,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.logging.Logger;
@@ -19,6 +20,8 @@ import org.sqlite.JDBC;
 /** SQLite database inside the plugin data folder. Never deletes or replaces a file. */
 public final class SqliteConnectionProvider implements ConnectionProvider {
     private static final byte[] HEADER = "SQLite format 3\0".getBytes(StandardCharsets.US_ASCII);
+    /** Serializes connection initialization for the same SQLite file inside this JVM. */
+    private static final ConcurrentHashMap<Path, Object> OPEN_LOCKS = new ConcurrentHashMap<>();
 
     private final Path dataDirectory;
     private final StorageConfig.Sqlite config;
@@ -87,20 +90,23 @@ public final class SqliteConnectionProvider implements ConnectionProvider {
             // SQLite would silently create an empty replacement.
             throw new SQLException("The SQLite database file disappeared while running: " + database);
         }
-        Connection connection = new JDBC().connect("jdbc:sqlite:" + database, new Properties());
-        boolean configured = false;
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA busy_timeout = " + config.busyTimeout().toMillis());
-            statement.execute("PRAGMA foreign_keys = ON");
-            requirePragma(statement, "PRAGMA foreign_keys", "1");
-            requirePragma(statement, "PRAGMA journal_mode = " + config.journalMode(), config.journalMode());
-            statement.execute("PRAGMA synchronous = " + config.synchronous());
-            configured = true;
-            created = true;
-            return connection;
-        } finally {
-            if (!configured) {
-                connection.close();
+        Object openLock = OPEN_LOCKS.computeIfAbsent(database, ignored -> new Object());
+        synchronized (openLock) {
+            Connection connection = new JDBC().connect("jdbc:sqlite:" + database, new Properties());
+            boolean configured = false;
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("PRAGMA busy_timeout = " + config.busyTimeout().toMillis());
+                statement.execute("PRAGMA foreign_keys = ON");
+                requirePragma(statement, "PRAGMA foreign_keys", "1");
+                requirePragma(statement, "PRAGMA journal_mode = " + config.journalMode(), config.journalMode());
+                statement.execute("PRAGMA synchronous = " + config.synchronous());
+                configured = true;
+                created = true;
+                return connection;
+            } finally {
+                if (!configured) {
+                    connection.close();
+                }
             }
         }
     }
