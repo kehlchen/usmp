@@ -98,20 +98,25 @@ Acceptance criteria:
 **Purpose:** Persist player data and community progression safely across restarts and upgrades.
 
 Acceptance criteria:
-- [ ] SQLite is supported as the default storage backend.
-- [ ] MySQL/MariaDB can be selected through a documented storage abstraction.
+- [x] SQLite is supported as the default storage backend.
+- [x] MySQL/MariaDB can be selected through a documented storage abstraction.
 - [ ] Domain services use repositories rather than depending directly on SQL.
-- [ ] SQL operations use prepared statements and explicit transactions.
+- [x] SQL operations use prepared statements and explicit transactions.
 - [ ] Database and file I/O never block the Paper main thread.
-- [ ] Async work uses bounded executors/queues and has defined failure behavior.
-- [ ] Schema migrations are ordered, versioned, repeatable where safe, and tested.
+- [x] Async work uses bounded executors/queues and has defined failure behavior.
+- [x] Schema migrations are ordered, versioned, repeatable where safe, and tested.
 - [ ] Stored timestamps use UTC instants; display uses the configured timezone.
 - [ ] Stable UUIDs and namespaced IDs are used for durable identities.
 - [ ] Critical operations use unique constraints, transaction keys, or another idempotency strategy.
-- [ ] A fresh database can be initialized without manual SQL changes.
-- [ ] Existing data survives restart, plugin upgrades, and module disable/re-enable.
+- [x] A fresh database can be initialized without manual SQL changes.
+- [x] Existing data survives restart, plugin upgrades, and module disable/re-enable.
 - [ ] Failed migrations roll back safely and produce actionable diagnostics.
 - [ ] Backup and restore work on a copied database and are tested before release.
+
+Open (see [PERSISTENCE.md](PERSISTENCE.md)): no domain services, durable identities or critical
+operations exist yet to satisfy the repository, UUID and idempotency criteria; timestamp display is
+not implemented; shutdown may wait for the database ([ADR 0008](decisions/0008-persistence-lifecycle.md));
+MySQL/MariaDB cannot roll back DDL; **backup and restore are not implemented**.
 
 ## CORE-06 – Configuration schema, validation, and migration
 

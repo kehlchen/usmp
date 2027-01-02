@@ -83,6 +83,23 @@ Before adding MockBukkit or another Paper mocking tool, verify its current suppo
 - indirect/projectile damage resolves actual source
 - PvP toggle blocked during combat if configured
 
+## Persistence
+
+- `test`: configuration, executor, connection cache, migrations, module lifecycle, and the backend
+  contract against temporary SQLite files (including a process killed mid-transaction).
+- `mysqlTest` (opt-in, never part of `check`): the same contract plus server-specific cases. It
+  fails if no server is configured and refuses database names not ending in `_test`.
+
+  ```sh
+  USMP_TEST_MYSQL_HOST=127.0.0.1 USMP_TEST_MYSQL_PASSWORD=... gradle mysqlTest
+  ```
+
+  Optional: `USMP_TEST_MYSQL_PORT`, `_USER` (`ultimatesmp`), `_DATABASE` (`ultimatesmp_test`),
+  `_SSL_MODE`, `_ALLOW_KEY_RETRIEVAL`.
+- `harnessTest` loads the packaged JAR in an isolated class loader and uses its drivers.
+- `paperIntegrationTest` also checks that the database becomes ready, and that an invalid
+  configuration or unreachable MySQL disables the plugin without creating a SQLite file.
+
 ## CI policy
 
 Every PR and push to main must pass the `Build, test, and publish` workflow. Its Linux job validates Bash syntax, compiles the Python hook/MCP server, parses `publishing/project.json`, then installs JDK 25 and Gradle 9.2.1 and runs `gradle clean check build`. Its Windows job parses `setup.ps1` with the Windows PowerShell parser. The source-build release job reuses the same build output and runs only when a push to main changes `src/**`; it does not start a Paper server. CI intentionally runs unit/build checks only and never downloads or starts a Minecraft test server. Paper integration tests must be run in a separately controlled environment when relevant, rather than automatically on every PR or push. The repository does not commit a Gradle wrapper; local setup generates one.

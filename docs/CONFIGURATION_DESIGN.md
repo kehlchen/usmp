@@ -2,6 +2,14 @@
 
 This document describes intended config shape; it is not a final schema. Validate all config files and add migration support before making them user-facing.
 
+## Storage (implemented)
+
+The `storage` section below is the only configuration the plugin reads today. All keys and defaults
+are documented in [`src/main/resources/config.yml`](../src/main/resources/config.yml): `type`,
+`sqlite.*`, `mysql.*`, `executor.worker-threads`, `executor.queue-capacity` and
+`shutdown.drain-timeout-seconds`. Invalid or unknown keys stop the plugin; nothing is replaced by a
+default silently. Everything else on this page is still design only.
+
 ## Global
 
 ```yaml
