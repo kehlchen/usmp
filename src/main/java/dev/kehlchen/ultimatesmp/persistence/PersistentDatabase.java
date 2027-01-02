@@ -161,7 +161,7 @@ public final class PersistentDatabase implements Database, AutoCloseable {
     /**
      * Rejects new operations immediately. Draining and connection cleanup happen on a dedicated
      * daemon thread so plugin disable never waits on JDBC or the server thread.
-         */
+     */
     @Override
     public void close() {
         if (state.getAndSet(State.CLOSED) == State.CLOSED) {
