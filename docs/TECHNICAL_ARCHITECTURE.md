@@ -58,6 +58,11 @@ Activation must validate dependencies before registering anything. Failure must 
 - Use stable string IDs and UUIDs.
 - Add unique constraints/idempotency keys for achievements, payments, donations, and completion effects.
 
+Implemented infrastructure (package `persistence`, see [PERSISTENCE.md](PERSISTENCE.md)): domain code
+uses `Database` and repository interfaces; a bounded executor runs all SQL; the persistence module is
+enabled only once the database is ready ([ADR 0008](decisions/0008-persistence-lifecycle.md)).
+Backup and restore do not exist yet.
+
 ## Managed datapack resources
 
 Some features require versioned Minecraft datapack content (for example, the redesigned advancement tree). Treat these as managed world resources, not arbitrary plugin-owned files:
