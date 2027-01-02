@@ -50,9 +50,9 @@ public final class BoundedDatabaseExecutor {
 
     /**
      * Rejects new work and waits up to drainTimeout for accepted work. On timeout, queued work is
-     * failed without running; running work is interrupted and keeps its own outcome.
+     * failed without running and active work is interrupted.
      *
-     * @return true if all accepted work finished
+     * @return true if all accepted work finished within the timeout
      */
     public boolean shutdown(Duration drainTimeout) {
         executor.shutdown();
@@ -68,9 +68,26 @@ public final class BoundedDatabaseExecutor {
                 ((Task<?>) runnable).future.completeExceptionally(
                         new DatabaseClosedException("Dropped at shutdown before it started"));
             }
-            finished = dropped.isEmpty() && executor.getActiveCount() == 0;
         }
         return finished;
+    }
+
+    /**
+     * Waits until every worker has exited. Call only from a dedicated shutdown thread, never the
+     * server thread; JDBC drivers are not guaranteed to stop immediately when interrupted.
+     */
+    public void awaitTermination() {
+        boolean interrupted = false;
+        while (!executor.isTerminated()) {
+            try {
+                executor.awaitTermination(1, TimeUnit.DAYS);
+            } catch (InterruptedException ex) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static final class Task<T> implements Runnable {
