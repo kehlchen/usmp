@@ -159,18 +159,25 @@ public final class PersistentDatabase implements Database, AutoCloseable {
     }
 
     /**
-     * Rejects new operations, waits up to the drain timeout for accepted ones and closes the
-     * connections. Never deletes data. Safe to call repeatedly.
-     */
+     * Rejects new operations immediately. Draining and connection cleanup happen on a dedicated
+     * daemon thread so plugin disable never waits on JDBC or the server thread.
+         */
     @Override
     public void close() {
         if (state.getAndSet(State.CLOSED) == State.CLOSED) {
             return;
         }
-        if (!executor.shutdown(drainTimeout)) {
-            logger.severe("Database work did not finish within " + drainTimeout.toSeconds()
-                    + " s; unfinished operations may not have been saved.");
-        }
-        pool.close();
+        Thread shutdownThread = new Thread(() -> {
+            boolean drained = executor.shutdown(drainTimeout);
+            if (!drained) {
+                logger.severe("Database work did not finish within " + drainTimeout.toSeconds()
+                        + " s; queued work was rejected and active work was interrupted.");
+                // Some JDBC calls ignore interruption. Do not close connections underneath them.
+                executor.awaitTermination();
+            }
+            pool.close();
+        }, "usmp-database-shutdown");
+        shutdownThread.setDaemon(true);
+        shutdownThread.start();
     }
 }
