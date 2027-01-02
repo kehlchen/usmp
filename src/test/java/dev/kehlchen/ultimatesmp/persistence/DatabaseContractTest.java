@@ -284,6 +284,8 @@ abstract class DatabaseContractTest {
         }
         database.close();
 
+        // close() is deliberately nonblocking; accepted work drains on the shutdown thread.
+        accepted.forEach(DatabaseContractTest::await);
         accepted.forEach(future -> assertTrue(future.isDone() && !future.isCompletedExceptionally()));
         assertInstanceOf(DatabaseClosedException.class, failureOf(database.transaction(tx -> 1)));
         PersistentDatabase reopened = open();
