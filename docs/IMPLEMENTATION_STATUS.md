@@ -75,3 +75,8 @@ Still open for full CORE-03 completion:
 - Follow-up review fixes: preserve successor ownership updates during release bookkeeping; log reporter failures without propagating them into lock operations; skip wait-for graph registration for nonpositive timed probes.
 - Limitations: raw locks, intrinsic monitors, and third-party locks are not automatically instrumented.
 - Validation for this change: pending CI execution on the feature branch.
+
+
+## Persistence shutdown review follow-up
+
+- 2027-01-02 (PR #25 Codex P1): moved persistence draining off the Paper server thread. New operations are rejected immediately; a dedicated daemon thread applies the configured drain deadline, interrupts work on timeout, and waits for actual worker termination before closing connections. Added `PersistentDatabaseShutdownTest` to verify `close()` returns promptly while accepted work drains in the background. CI verification pending.
