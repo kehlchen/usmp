@@ -106,10 +106,11 @@ with the next number. One statement per list entry.
 2. When connecting and migrating succeed, the persistence module and its dependents are enabled on
    the server thread. On failure the plugin disables itself. Modules that need persistence are
    therefore never active before it; players may join a moment earlier.
-3. On disable, new operations are rejected and **the server thread waits up to
-   `shutdown.drain-timeout-seconds`** for accepted ones. This is the one deliberate exception to
-   "never block the server thread"; see [ADR 0008](decisions/0008-persistence-lifecycle.md).
-   An idle database closes at once.
+3. On disable, new operations are rejected immediately. A dedicated daemon shutdown thread drains
+   accepted work for up to `shutdown.drain-timeout-seconds`, then rejects queued work and interrupts
+   active work. The server thread never waits. Connections are closed only after all worker threads
+   have actually exited, because JDBC drivers may ignore interruption; a stuck driver can therefore
+   leave a daemon cleanup thread and its connection alive until the call returns.
 
 ## Failure recovery
 
@@ -126,6 +127,7 @@ with the next number. One statement per list entry.
 - **No backup or restore** (still open for CORE-05). Back up before plugin upgrades: for SQLite
   stop the server and copy the database with its `-wal` and `-shm` files if present.
 - No live configuration reload.
-- If the drain timeout expires, unfinished writes can be lost.
+- If the drain timeout expires, queued work is rejected and interrupted work may fail; writes already
+  in progress may still complete after plugin disable.
 - `socket-timeout-ms` also limits each migration statement.
 - A plain Java 25 process prints a native-access warning when SQLite loads.
