@@ -14,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -27,6 +29,10 @@ import java.util.logging.Logger;
  * overwrites data on its own.
  */
 public final class MigrationRunner {
+    /** Serializes same-JVM SQLite migration attempts before they contend for SQLite's file lock. */
+    private static final ConcurrentHashMap<String, ReentrantLock> SQLITE_MIGRATION_LOCKS =
+            new ConcurrentHashMap<>();
+
     private record Applied(String checksum, boolean success) {
     }
 
@@ -63,7 +69,13 @@ public final class MigrationRunner {
      * @return the versions applied by this call
      */
     public List<Integer> migrate(Connection connection, BooleanSupplier abort) {
+        ReentrantLock sqliteLock = null;
         try {
+            if (dialect == SqlDialect.SQLITE) {
+                sqliteLock = SQLITE_MIGRATION_LOCKS.computeIfAbsent(
+                        connection.getMetaData().getURL(), ignored -> new ReentrantLock());
+                sqliteLock.lockInterruptibly();
+            }
             lock(connection);
             try {
                 Map<Integer, Applied> applied = historyExists(connection) ? history(connection) : Map.of();
@@ -85,6 +97,13 @@ public final class MigrationRunner {
         } catch (SQLException ex) {
             throw new MigrationException("Database migration failed [SQLState " + ex.getSQLState()
                     + ", code " + ex.getErrorCode() + "]: " + ex.getMessage(), ex);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new MigrationException("Interrupted while waiting for the SQLite migration lock", ex);
+        } finally {
+            if (sqliteLock != null && sqliteLock.isHeldByCurrentThread()) {
+                sqliteLock.unlock();
+            }
         }
     }
 
